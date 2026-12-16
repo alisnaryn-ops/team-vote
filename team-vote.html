@@ -132,12 +132,12 @@ function bindVoter(){
 
 /* ---- หน้าแอดมิน (#admin) ---- */
 function adminView(){
-  if(!admin)return`<h1>แอดมิน</h1><div class="panel"><input id="pin" type="password" inputmode="numeric" placeholder="รหัสแอดมิน"><button class="go" id="login">เข้าสู่ระบบ</button></div>`;
+  if(!admin)return`<div><button class="link" id="back">← กลับหน้าโหวต</button></div><h1>แอดมิน</h1><div class="panel"><input id="pin" type="password" inputmode="numeric" placeholder="รหัสแอดมิน"><button class="go" id="login">เข้าสู่ระบบ</button></div>`;
   const ph=S.phase||'closed',c=counts(),k=tieCounts(),tied=tiedTeams();
   const eligible=Object.keys(people).filter(n=>people[n].role!=='exec').length;
   const nv=Object.keys(S.votes||{}).length,ne=Object.keys(S.tie||{}).length;
   const label={closed:'ยังไม่เปิด',open:'กำลังโหวต',tiebreak:'รอบตัดสิน (ผู้บริหาร)',done:'ปิดโหวตแล้ว'}[ph];
-  return`<h1>แผงควบคุม</h1><p class="sub">สถานะ: <b>${label}</b></p>
+  return`<div><button class="link" id="back">← กลับหน้าโหวต</button></div><h1>แผงควบคุม</h1><p class="sub">สถานะ: <b>${label}</b></p>
   <div class="panel"><div class="center" style="font-weight:600">สแกนเพื่อโหวต</div><div id="qr"></div></div>
   <div class="panel"><div class="row"><span>โหวตแล้ว</span><b>${nv} คน</b></div>
   ${T.map(t=>`<div class="row"><span>${t.icon} ${t.name}</span><b>${c[t.id]}${ph==='tiebreak'||ne?` (+${k[t.id]})`:''}</b></div>`).join('')}
@@ -150,6 +150,7 @@ function adminView(){
   <button class="go alt" id="rs">รีเซ็ตคะแนนทั้งหมด</button>`;
 }
 function bindAdmin(){
+  const bk=$('#back');if(bk)bk.onclick=()=>{admin=false;location.hash=''};
   const l=$('#login');if(l)l.onclick=()=>{if($('#pin').value===CONFIG.ADMIN_PIN){admin=true;draw(true)}else{$('#pin').value='';$('#pin').placeholder='รหัสไม่ถูกต้อง ลองอีกครั้ง'}};
   document.querySelectorAll('[data-ph]').forEach(b=>b.onclick=async()=>{await api.set('phase',b.dataset.ph);S=await api.get();draw(true)});
   const tb=$('#tb');if(tb)tb.onclick=async()=>{await api.set('tieTeams',tiedTeams());await api.set('phase','tiebreak');S=await api.get();draw(true)};
