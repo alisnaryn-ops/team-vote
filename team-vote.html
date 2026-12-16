@@ -79,7 +79,7 @@ const api={
     await fetch(DB+'/'+path.split('/').map(encodeURIComponent).join('/')+'.json',{method:'PUT',body:JSON.stringify(val)});
   }
 };
-let S={},me=localStorage.getItem('tv_me')||'',sel='',sig='',admin=false;
+let S={},me=localStorage.getItem('tv_me')||'',sel='',sig='',admin=false,qrPage=false;
 
 function counts(){const c={};T.forEach(t=>c[t.id]=0);Object.values(S.votes||{}).forEach(v=>{if(c[v]!=null)c[v]++});return c}
 function tieCounts(){const c={};T.forEach(t=>c[t.id]=0);Object.values(S.tie||{}).forEach(v=>{if(c[v]!=null)c[v]++});return c}
@@ -97,6 +97,7 @@ function cards(ids,own){
 function voterView(){
   const ph=S.phase||'closed',p=people[me]||(me.startsWith('staff:')?{name:'Staff/Guest',role:'staff'}:null);
   let h='<h1>🎄 โหวตทีมยอดเยี่ยม 🎆</h1>';
+  if(location.hash==='#show')h=`<div><button class="link" id="bk3">← กลับแผงควบคุม</button></div>`+h+`<div class="panel"><div class="center" style="font-weight:600;font-size:20px;margin-bottom:6px">สแกนเพื่อโหวต</div><div id="qr"></div></div>`;
   if(!p){
     const all=Object.keys(people).sort((x,y)=>x.localeCompare(y,'th'));
     h+=`<p class="sub">เลือกชื่อของคุณก่อนเริ่มโหวต</p><div class="panel"><select id="who"><option value="">— เลือกชื่อ —</option><option value="__staff">Staff/Guest</option>
@@ -121,6 +122,8 @@ function voterView(){
   return h;
 }
 function bindVoter(){
+  const q=$('#qr');if(q&&window.QRCode){q.innerHTML='';const z=Math.min(340,innerWidth-90);new QRCode(q,{text:location.href.split('#')[0],width:z,height:z})}
+  const b3=$('#bk3');if(b3)b3.onclick=()=>{location.hash='#admin'};
   const w=$('#who');if(w)$('#next').onclick=()=>{if(w.value){me=w.value==='__staff'?'staff:'+Math.random().toString(36).slice(2,9):w.value;localStorage.setItem('tv_me',me);sel='';draw(true)}};
   document.querySelectorAll('.team').forEach(b=>b.onclick=()=>{sel=b.dataset.t;draw(true)});
   const ok=$('#ok');if(ok)ok.onclick=async()=>{
@@ -133,12 +136,13 @@ function bindVoter(){
 /* ---- หน้าแอดมิน (#admin) ---- */
 function adminView(){
   if(!admin)return`<div><button class="link" id="back">← กลับหน้าโหวต</button></div><h1>แอดมิน</h1><div class="panel"><input id="pin" type="password" inputmode="numeric" placeholder="รหัสแอดมิน"><button class="go" id="login">เข้าสู่ระบบ</button></div>`;
+  if(qrPage)return`<div><button class="link" id="bk2">← กลับแผงควบคุม</button></div><h1>สแกนเพื่อโหวต</h1><p class="sub">ให้ทุกคนสแกนด้วยกล้องมือถือ</p><div class="panel"><div id="qr"></div><p class="center" style="word-break:break-all;font-size:13px;margin:8px 0 0">${location.href.split('#')[0]}</p></div>`;
   const ph=S.phase||'closed',c=counts(),k=tieCounts(),tied=tiedTeams();
   const eligible=Object.keys(people).filter(n=>people[n].role!=='exec').length;
   const nv=Object.keys(S.votes||{}).length,ne=Object.keys(S.tie||{}).length;
   const label={closed:'ยังไม่เปิด',open:'กำลังโหวต',tiebreak:'รอบตัดสิน (ผู้บริหาร)',done:'ปิดโหวตแล้ว'}[ph];
   return`<div><button class="link" id="back">← กลับหน้าโหวต</button></div><h1>แผงควบคุม</h1><p class="sub">สถานะ: <b>${label}</b></p>
-  <div class="panel"><div class="center" style="font-weight:600">สแกนเพื่อโหวต</div><div id="qr"></div></div>
+  <button class="go" id="mkqr" style="margin:0 0 14px">📱 สร้างคิวอาร์โค้ด</button>
   <div class="panel"><div class="row"><span>โหวตแล้ว</span><b>${nv} คน</b></div>
   ${T.map(t=>`<div class="row"><span>${t.icon} ${t.name}</span><b>${c[t.id]}${ph==='tiebreak'||ne?` (+${k[t.id]})`:''}</b></div>`).join('')}
   ${CONFIG.EXECS.length?`<div class="row"><span>ผู้บริหารโหวตตัดสิน</span><b>${ne} / ${CONFIG.EXECS.length}</b></div>`:''}
@@ -150,7 +154,9 @@ function adminView(){
   <button class="go alt" id="rs">รีเซ็ตคะแนนทั้งหมด</button>`;
 }
 function bindAdmin(){
-  const bk=$('#back');if(bk)bk.onclick=()=>{admin=false;location.hash=''};
+  const b2=$('#bk2');if(b2)b2.onclick=()=>{qrPage=false;draw(true)};
+  const mk=$('#mkqr');if(mk)mk.onclick=()=>{location.hash='#show'};
+  const bk=$('#back');if(bk)bk.onclick=()=>{admin=false;qrPage=false;location.hash=''};
   const l=$('#login');if(l)l.onclick=()=>{if($('#pin').value===CONFIG.ADMIN_PIN){admin=true;draw(true)}else{$('#pin').value='';$('#pin').placeholder='รหัสไม่ถูกต้อง ลองอีกครั้ง'}};
   document.querySelectorAll('[data-ph]').forEach(b=>b.onclick=async()=>{await api.set('phase',b.dataset.ph);S=await api.get();draw(true)});
   const tb=$('#tb');if(tb)tb.onclick=async()=>{await api.set('tieTeams',tiedTeams());await api.set('phase','tiebreak');S=await api.get();draw(true)};
@@ -158,7 +164,7 @@ function bindAdmin(){
     if(rs.dataset.c!=='1'){rs.dataset.c='1';rs.textContent='แตะอีกครั้งเพื่อยืนยันรีเซ็ต';return}
     await api.set('votes',null);await api.set('tie',null);await api.set('tieTeams',null);await api.set('phase','closed');S=await api.get();draw(true)};
   const rv=$('#rv');if(rv)rv.onclick=reveal;
-  const q=$('#qr');if(q&&window.QRCode){q.innerHTML='';new QRCode(q,{text:location.href.split('#')[0],width:200,height:200})}
+  const q=$('#qr');if(q&&window.QRCode){q.innerHTML='';new QRCode(q,{text:location.href.split('#')[0],width:Math.min(300,innerWidth-90),height:Math.min(300,innerWidth-90)})}
 }
 
 /* ---- เฉลยอันดับ ---- */
@@ -182,7 +188,7 @@ function reveal(){
 /* ---- วาดหน้า ---- */
 function draw(force){
   const isAdmin=location.hash==='#admin';
-  const s=JSON.stringify([isAdmin,admin,S.phase,S.votes&&S.votes[me],S.tie&&S.tie[me],S.tieTeams,me,sel,isAdmin?[S.votes,S.tie]:0]);
+  const s=JSON.stringify([location.hash,admin,qrPage,S.phase,S.votes&&S.votes[me],S.tie&&S.tie[me],S.tieTeams,me,sel,isAdmin&&!qrPage?[S.votes,S.tie]:0]);
   if(!force&&s===sig)return;sig=s;
   if(document.getElementById('reveal'))return;
   $('#app').innerHTML=isAdmin?adminView():voterView();
