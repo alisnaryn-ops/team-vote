@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>โหวตทีมยอดเยี่ยม</title>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{--navy:#1e3a6e;--yellow:#ffc824;--ink:#16254a;--sky1:#8fd0ff;--sky2:#d9f0ff}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:'Kanit','Noto Sans Thai',sans-serif;color:var(--navy)}
+body{background:linear-gradient(180deg,var(--sky1),var(--sky2));min-height:100vh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#snow{z-index:0}#fw{z-index:80}
+#app{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:26px;margin:8px 0 4px;text-align:center}
+.sub{text-align:center;margin:0 0 18px;opacity:.8}
+.panel{background:#fff;border-radius:24px;border:5px dotted #cfeaff;padding:18px;margin-bottom:14px;box-shadow:0 6px 20px rgba(30,58,110,.12)}
+.teams{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.team{background:#fff;border:5px dotted #cfeaff;border-radius:22px;padding:14px 4px;text-align:center;font:inherit;font-weight:600;color:var(--navy);cursor:pointer;transition:transform .15s}
+.team .ic{font-size:40px;display:block;margin-bottom:6px}
+.team.sel{border-color:var(--yellow);background:#fff8dc;transform:scale(1.05)}
+.team[disabled]{opacity:.4;cursor:not-allowed}
+.team small{display:block;font-weight:400;font-size:12px}
+select,input{width:100%;font:inherit;padding:12px;border-radius:14px;border:2px solid #cfeaff;color:var(--navy);background:#fff}
+button.go{width:100%;margin-top:12px;font:inherit;font-weight:600;font-size:18px;padding:14px;border:0;border-radius:16px;background:var(--yellow);color:var(--ink);cursor:pointer;box-shadow:0 4px 0 #d9a400}
+button.go:disabled{opacity:.5;cursor:default}
+button.go.alt{background:#fff;border:2px solid var(--navy);box-shadow:none}
+.link{background:none;border:0;font:inherit;color:var(--navy);text-decoration:underline;cursor:pointer;margin-top:10px}
+.big{font-size:54px;text-align:center}
+.center{text-align:center}
+.row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed #cfeaff}
+#qr{display:flex;justify-content:center;margin:8px 0}
+#reveal{position:fixed;inset:0;z-index:60;background:linear-gradient(180deg,#5db6ff,#d9f0ff);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;cursor:pointer;text-align:center}
+.slot{width:min(420px,90vw);background:#fff;border:6px dotted #cfeaff;border-radius:28px;padding:18px;display:flex;align-items:center;gap:16px;font-size:28px;font-weight:600;min-height:92px}
+.slot .ic{font-size:52px}.slot .rk{background:var(--yellow);color:var(--ink);border-radius:50%;width:56px;height:56px;display:grid;place-items:center;font-size:28px;flex:none}
+.slot.hide{opacity:.35;justify-content:center;font-size:22px}
+.pop{animation:pop .6s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.pop{animation:none}}
+:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas><canvas id="fw"></canvas>
+<div id="app"></div>
+<script>
+/* ============ ตั้งค่า (แก้ตรงนี้) ============ */
+const CONFIG={
+  DB_URL:"https://team-db5a1-default-rtdb.asia-southeast1.firebasedatabase.app",            // ใส่ URL Firebase Realtime Database เช่น https://xxxx-default-rtdb.asia-southeast1.firebasedatabase.app (ว่าง = โหมดทดลองในเครื่อง)
+  ADMIN_PIN:"1225",     // รหัสเข้าหน้าแอดมิน (เปลี่ยนก่อนใช้งานจริง)
+  TEAMS:[
+    {id:"baseball",name:"เบสบอล",icon:"⚾",members:["ชมพู่","นัสตี้","ริน","เตย","เบนซ์","แจง","ฮอท","ตั้ม","สอาด","ไบร์ท"]},
+    {id:"aerobic",name:"แอโรบิก",icon:"🤸",members:["ปาล์ม","มุก","ปี่","แบมบู้","พลอย","บอล","ปลาวาฬ","แมน","อิฐ","ตุ๋ย"]},
+    {id:"cheer",name:"เชียร์ลีดเดอร์",icon:"📣",members:["นิ้ง","มัท","แอนนี่","ดรีม","ลัคกี้","ธิดา","พล","ตาล","ต้น","เอ้"]}
+  ],
+  STAFF:[],             // รายชื่อ staff เช่น ["สมชาย","สมหญิง"]
+  EXECS:[]              // รายชื่อผู้บริหาร เช่น ["คุณA","คุณB"]
+};
+/* ============================================ */
+const T=CONFIG.TEAMS,DB=CONFIG.DB_URL.replace(/\/$/,'');
+const $=s=>document.querySelector(s);
+const people={};
+T.forEach(t=>t.members.forEach(n=>people[n]={name:n,team:t.id,role:'member'}));
+CONFIG.STAFF.forEach(n=>people[n]={name:n,role:'staff'});
+CONFIG.EXECS.forEach(n=>people[n]={name:n,role:'exec'});
+const tm=id=>T.find(t=>t.id===id);
+
+/* ---- เก็บข้อมูล ---- */
+function setp(d,path,val){const k=path.split('/');let o=d;k.slice(0,-1).forEach(x=>o=o[x]=o[x]||{});val===null?delete o[k.pop()]:o[k.pop()]=val}
+const api={
+  async get(){
+    if(!DB)return JSON.parse(localStorage.getItem('tv')||'{}');
+    const r=await fetch(DB+'/.json');return(await r.json())||{};
+  },
+  async set(path,val){
+    if(!DB){const d=JSON.parse(localStorage.getItem('tv')||'{}');setp(d,path,val);localStorage.setItem('tv',JSON.stringify(d));return}
+    await fetch(DB+'/'+path.split('/').map(encodeURIComponent).join('/')+'.json',{method:'PUT',body:JSON.stringify(val)});
+  }
+};
+let S={},me=localStorage.getItem('tv_me')||'',sel='',sig='',admin=false;
+
+function counts(){const c={};T.forEach(t=>c[t.id]=0);Object.values(S.votes||{}).forEach(v=>{if(c[v]!=null)c[v]++});return c}
+function tieCounts(){const c={};T.forEach(t=>c[t.id]=0);Object.values(S.tie||{}).forEach(v=>{if(c[v]!=null)c[v]++});return c}
+function tiedTeams(){const c=counts(),g={};T.forEach(t=>(g[c[t.id]]=g[c[t.id]]||[]).push(t.id));
+  if(!Object.keys(S.votes||{}).length)return[];
+  return Object.values(g).filter(a=>a.length>1).flat()}
+function ranking(){const c=counts(),k=tieCounts();return[...T].sort((a,b)=>c[b.id]-c[a.id]||k[b.id]-k[a.id])}
+
+/* ---- หน้าโหวต ---- */
+function cards(ids,own){
+  return`<div class="teams">${ids.map(id=>{const t=tm(id);const dis=id===own;
+    return`<button class="team ${sel===id?'sel':''}" data-t="${id}" ${dis?'disabled':''}><span class="ic">${t.icon}</span>${t.name}${dis?'<small>ทีมของคุณ</small>':''}</button>`}).join('')}</div>
+    <button class="go" id="ok" ${sel?'':'disabled'}>ยืนยันโหวต</button>`;
+}
+function voterView(){
+  const ph=S.phase||'closed',p=people[me]||(me.startsWith('staff:')?{name:'Staff',role:'staff'}:null);
+  let h='<h1>🎄 โหวตทีมยอดเยี่ยม 🎆</h1>';
+  if(!p){
+    const all=Object.keys(people).sort((x,y)=>x.localeCompare(y,'th'));
+    h+=`<p class="sub">เลือกชื่อของคุณก่อนเริ่มโหวต</p><div class="panel"><select id="who"><option value="">— เลือกชื่อ —</option><option value="__staff">👤 ฉันเป็น Staff (ไม่มีชื่อในรายการ)</option>
+    ${all.map(n=>`<option>${n}</option>`).join('')}</select>
+    <button class="go" id="next">ถัดไป</button></div>`;
+    return h;
+  }
+  const voted=S.votes&&S.votes[me],tvoted=S.tie&&S.tie[me];
+  h+=`<p class="sub">${p.name==='Staff'?'สวัสดี Staff':'สวัสดี '+p.name}</p>`;
+  const msg=(i,t)=>`<div class="panel center"><div class="big">${i}</div><p>${t}</p></div>`;
+  if(ph==='closed')h+=msg('⏳','ยังไม่เปิดโหวต รอประกาศจากพิธีกรสักครู่');
+  else if(ph==='open'){
+    if(p.role==='exec')h+=msg('🎅','ผู้บริหารโหวตเฉพาะรอบตัดสินเมื่อคะแนนเสมอ<br>รอประกาศสักครู่');
+    else if(voted)h+=msg('🎁','โหวตเรียบร้อยแล้ว ขอบคุณครับ/ค่ะ<br>รอลุ้นผลบนจอ');
+    else h+=`<p class="sub">เลือกทีมที่ชอบที่สุด${p.team?' (โหวตทีมตัวเองไม่ได้)':''}</p>`+cards(T.map(t=>t.id),p.team);
+  }else if(ph==='tiebreak'){
+    if(p.role!=='exec')h+=msg('⚖️','คะแนนเสมอ กำลังให้ผู้บริหารตัดสิน');
+    else if(tvoted)h+=msg('🎁','ส่งคะแนนตัดสินแล้ว ขอบคุณครับ/ค่ะ');
+    else h+=`<p class="sub">คะแนนเสมอ โปรดตัดสินระหว่างทีมเหล่านี้</p>`+cards(S.tieTeams||[],null);
+  }else h+=msg('🎆','ปิดโหวตแล้ว ลุ้นผลบนจอได้เลย');
+  if(!voted&&!tvoted)h+='<div class="center"><button class="link" id="other">ไม่ใช่ฉัน เลือกใหม่</button></div>';
+  return h;
+}
+function bindVoter(){
+  const w=$('#who');if(w)$('#next').onclick=()=>{if(w.value){me=w.value==='__staff'?'staff:'+Math.random().toString(36).slice(2,9):w.value;localStorage.setItem('tv_me',me);sel='';draw(true)}};
+  document.querySelectorAll('.team').forEach(b=>b.onclick=()=>{sel=b.dataset.t;draw(true)});
+  const ok=$('#ok');if(ok)ok.onclick=async()=>{
+    ok.disabled=true;const key=S.phase==='tiebreak'?'tie':'votes';
+    const fresh=await api.get();if(fresh[key]&&fresh[key][me]){S=fresh;draw(true);return}
+    await api.set(key+'/'+me,sel);burst();sel='';S=await api.get();draw(true)};
+  const o=$('#other');if(o)o.onclick=()=>{me='';localStorage.removeItem('tv_me');sel='';draw(true)};
+}
+
+/* ---- หน้าแอดมิน (#admin) ---- */
+function adminView(){
+  if(!admin)return`<h1>แอดมิน</h1><div class="panel"><input id="pin" type="password" inputmode="numeric" placeholder="รหัสแอดมิน"><button class="go" id="login">เข้าสู่ระบบ</button></div>`;
+  const ph=S.phase||'closed',c=counts(),k=tieCounts(),tied=tiedTeams();
+  const eligible=Object.keys(people).filter(n=>people[n].role!=='exec').length;
+  const nv=Object.keys(S.votes||{}).length,ne=Object.keys(S.tie||{}).length;
+  const label={closed:'ยังไม่เปิด',open:'กำลังโหวต',tiebreak:'รอบตัดสิน (ผู้บริหาร)',done:'ปิดโหวตแล้ว'}[ph];
+  return`<h1>แผงควบคุม</h1><p class="sub">สถานะ: <b>${label}</b></p>
+  <div class="panel"><div class="center" style="font-weight:600">สแกนเพื่อโหวต</div><div id="qr"></div></div>
+  <div class="panel"><div class="row"><span>โหวตแล้ว</span><b>${nv} คน</b></div>
+  ${T.map(t=>`<div class="row"><span>${t.icon} ${t.name}</span><b>${c[t.id]}${ph==='tiebreak'||ne?` (+${k[t.id]})`:''}</b></div>`).join('')}
+  ${CONFIG.EXECS.length?`<div class="row"><span>ผู้บริหารโหวตตัดสิน</span><b>${ne} / ${CONFIG.EXECS.length}</b></div>`:''}
+  ${tied.length&&ph!=='open'?`<p>⚠️ เสมอ: ${tied.map(i=>tm(i).name).join(', ')}</p>`:''}</div>
+  <button class="go" data-ph="open">▶ เปิดโหวต</button>
+  <button class="go alt" data-ph="done">⏹ ปิดโหวต</button>
+  ${tied.length&&ph==='done'?'<button class="go alt" id="tb">⚖️ เปิดรอบตัดสิน (ผู้บริหาร)</button>':''}
+  <button class="go" id="rv">🎆 เริ่มเฉลยอันดับ</button>
+  <button class="go alt" id="rs">รีเซ็ตคะแนนทั้งหมด</button>`;
+}
+function bindAdmin(){
+  const l=$('#login');if(l)l.onclick=()=>{if($('#pin').value===CONFIG.ADMIN_PIN){admin=true;draw(true)}else{$('#pin').value='';$('#pin').placeholder='รหัสไม่ถูกต้อง ลองอีกครั้ง'}};
+  document.querySelectorAll('[data-ph]').forEach(b=>b.onclick=async()=>{await api.set('phase',b.dataset.ph);S=await api.get();draw(true)});
+  const tb=$('#tb');if(tb)tb.onclick=async()=>{await api.set('tieTeams',tiedTeams());await api.set('phase','tiebreak');S=await api.get();draw(true)};
+  const rs=$('#rs');if(rs)rs.onclick=async()=>{
+    if(rs.dataset.c!=='1'){rs.dataset.c='1';rs.textContent='แตะอีกครั้งเพื่อยืนยันรีเซ็ต';return}
+    await api.set('votes',null);await api.set('tie',null);await api.set('tieTeams',null);await api.set('phase','closed');S=await api.get();draw(true)};
+  const rv=$('#rv');if(rv)rv.onclick=reveal;
+  const q=$('#qr');if(q&&window.QRCode){q.innerHTML='';new QRCode(q,{text:location.href.split('#')[0],width:200,height:200})}
+}
+
+/* ---- เฉลยอันดับ ---- */
+function reveal(){
+  const r=ranking(),order=[2,1,0],names=['ที่ 3','ที่ 2','ที่ 1'];let step=0;
+  const el=document.createElement('div');el.id='reveal';document.body.appendChild(el);
+  const paint=()=>{
+    el.innerHTML=`<h1 style="font-size:34px">🎄 ผลการโหวต 🎆</h1>`+order.map((idx,i)=>{
+      const t=r[idx];return i<step?`<div class="slot ${i===step-1?'pop':''}"><span class="rk">${3-i}</span><span class="ic">${t.icon}</span>${t.name}</div>`
+      :`<div class="slot hide">อันดับ${names[i]} ?</div>`}).join('')+
+      `<p>${step<3?'แตะเพื่อเปิดอันดับ'+names[step]:'แตะเพื่อปิด'}</p>`;
+  };
+  el.onclick=()=>{
+    if(step>=3){el.remove();return}
+    step++;paint();
+    if(step===3){burst();setTimeout(burst,500);setTimeout(burst,1000);setTimeout(burst,1700)}else burst(.4);
+  };
+  paint();
+}
+
+/* ---- วาดหน้า ---- */
+function draw(force){
+  const isAdmin=location.hash==='#admin';
+  const s=JSON.stringify([isAdmin,admin,S.phase,S.votes&&S.votes[me],S.tie&&S.tie[me],S.tieTeams,me,sel,isAdmin?[S.votes,S.tie]:0]);
+  if(!force&&s===sig)return;sig=s;
+  if(document.getElementById('reveal'))return;
+  $('#app').innerHTML=isAdmin?adminView():voterView();
+  isAdmin?bindAdmin():bindVoter();
+}
+async function poll(){try{S=await api.get();draw()}catch(e){}}
+window.addEventListener('hashchange',()=>draw(true));
+poll();setInterval(poll,3000);
+
+/* ---- หิมะ ---- */
+(()=>{
+  const c=$('#snow'),x=c.getContext('2d');let W,H;
+  const fit=()=>{W=c.width=innerWidth;H=c.height=innerHeight};fit();addEventListener('resize',fit);
+  const f=Array.from({length:110},()=>({x:Math.random()*W,y:Math.random()*H,r:1.5+Math.random()*3.5,v:.4+Math.random()*1.1,d:Math.random()*6}));
+  const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  (function loop(){x.clearRect(0,0,W,H);x.fillStyle='rgba(255,255,255,.9)';
+    f.forEach(o=>{if(!calm){o.y+=o.v;o.d+=.01;o.x+=Math.sin(o.d)*.5;if(o.y>H){o.y=-5;o.x=Math.random()*W}}
+      x.beginPath();x.arc(o.x,o.y,o.r,0,7);x.fill()});requestAnimationFrame(loop)})();
+})();
+/* ---- พลุ ---- */
+const fx=$('#fw').getContext('2d');let P=[];
+function fit2(){fx.canvas.width=innerWidth;fx.canvas.height=innerHeight}fit2();addEventListener('resize',fit2);
+function burst(scale=1){
+  const cx=innerWidth*(.2+Math.random()*.6),cy=innerHeight*(.15+Math.random()*.35),col=['#ffc824','#ff5d8f','#fff','#4cd964','#ff7a3d','#7a5cff'];
+  for(let i=0;i<70*scale+20;i++){const a=Math.random()*6.283,s=1+Math.random()*5*scale+1;
+    P.push({x:cx,y:cy,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:60+Math.random()*30,c:col[i%col.length]})}
+}
+(function run(){fx.clearRect(0,0,fx.canvas.width,fx.canvas.height);
+  P=P.filter(p=>p.l>0);P.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.06;p.vx*=.985;p.l--;fx.globalAlpha=Math.min(1,p.l/30);fx.fillStyle=p.c;fx.beginPath();fx.arc(p.x,p.y,2.4,0,7);fx.fill()});
+  fx.globalAlpha=1;requestAnimationFrame(run)})();
+</script>
+</body>
+</html>
