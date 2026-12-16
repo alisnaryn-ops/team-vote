@@ -95,7 +95,7 @@ function cards(ids,own){
     <button class="go" id="ok" ${sel?'':'disabled'}>ยืนยันโหวต</button>`;
 }
 function voterView(){
-  const ph=S.phase||'closed',p=people[me]||(me.startsWith('staff:')?{name:'Staff/Guest',role:'staff'}:null);
+  const ph=S.phase||'closed',p=location.hash==='#show'?null:(people[me]||(me.startsWith('staff:')?{name:'Staff/Guest',role:'staff'}:null));
   let h='<h1>🎄 โหวตทีมยอดเยี่ยม 🎆</h1>';
   if(location.hash==='#show')h=`<div><button class="link" id="bk3">← กลับแผงควบคุม</button></div>`+h+`<div class="panel"><div class="center" style="font-weight:600;font-size:20px;margin-bottom:6px">สแกนเพื่อโหวต</div><div id="qr"></div></div>`;
   if(!p){
@@ -124,7 +124,7 @@ function voterView(){
 function bindVoter(){
   const q=$('#qr');if(q&&window.QRCode){q.innerHTML='';const z=Math.min(340,innerWidth-90);new QRCode(q,{text:location.href.split('#')[0],width:z,height:z})}
   const b3=$('#bk3');if(b3)b3.onclick=()=>{location.hash='#admin'};
-  const w=$('#who');if(w)$('#next').onclick=()=>{if(w.value){me=w.value==='__staff'?'staff:'+Math.random().toString(36).slice(2,9):w.value;localStorage.setItem('tv_me',me);sel='';draw(true)}};
+  const w=$('#who');if(w)$('#next').onclick=()=>{if(w.value){me=w.value==='__staff'?'staff:'+Math.random().toString(36).slice(2,9):w.value;localStorage.setItem('tv_me',me);sel='';if(location.hash==='#show')location.hash='';draw(true)}};
   document.querySelectorAll('.team').forEach(b=>b.onclick=()=>{sel=b.dataset.t;draw(true)});
   const ok=$('#ok');if(ok)ok.onclick=async()=>{
     ok.disabled=true;const key=S.phase==='tiebreak'?'tie':'votes';
