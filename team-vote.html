@@ -95,17 +95,17 @@ function cards(ids,own){
     <button class="go" id="ok" ${sel?'':'disabled'}>ยืนยันโหวต</button>`;
 }
 function voterView(){
-  const ph=S.phase||'closed',p=people[me]||(me.startsWith('staff:')?{name:'Staff',role:'staff'}:null);
+  const ph=S.phase||'closed',p=people[me]||(me.startsWith('staff:')?{name:'Staff/Guest',role:'staff'}:null);
   let h='<h1>🎄 โหวตทีมยอดเยี่ยม 🎆</h1>';
   if(!p){
     const all=Object.keys(people).sort((x,y)=>x.localeCompare(y,'th'));
-    h+=`<p class="sub">เลือกชื่อของคุณก่อนเริ่มโหวต</p><div class="panel"><select id="who"><option value="">— เลือกชื่อ —</option><option value="__staff">👤 ฉันเป็น Staff (ไม่มีชื่อในรายการ)</option>
+    h+=`<p class="sub">เลือกชื่อของคุณก่อนเริ่มโหวต</p><div class="panel"><select id="who"><option value="">— เลือกชื่อ —</option><option value="__staff">Staff/Guest</option>
     ${all.map(n=>`<option>${n}</option>`).join('')}</select>
     <button class="go" id="next">ถัดไป</button></div>`;
     return h;
   }
   const voted=S.votes&&S.votes[me],tvoted=S.tie&&S.tie[me];
-  h+=`<p class="sub">${p.name==='Staff'?'สวัสดี Staff':'สวัสดี '+p.name}</p>`;
+  h+=`<p class="sub">สวัสดี ${p.name}</p>`;
   const msg=(i,t)=>`<div class="panel center"><div class="big">${i}</div><p>${t}</p></div>`;
   if(ph==='closed')h+=msg('⏳','ยังไม่เปิดโหวต รอประกาศจากพิธีกรสักครู่');
   else if(ph==='open'){
