@@ -312,6 +312,8 @@ function toggleSound(){
 /* ---- จอ TV (#screen) ---- */
 let shown=0,pend=false,firstScreen=true,champ=false,roul=false,b3=false;
 const TEAM_MS=8000;   // เวลาเล่นเพลงของแต่ละทีม (มิลลิวินาที)
+const TEAM_DUR={cheer:12000};   // เวลาเพลงเฉพาะทีม (มิลลิวินาที) เช่น เชียร์ลีดเดอร์ 12 วิ
+const tms=id=>TEAM_DUR[id]||TEAM_MS;
 /* กรอบไฟวิ่งวนการ์ด: stage 0 = ลุ้นอันดับ 2 จาก 3 ทีม, stage 1 = ลุ้นอันดับ 1 (และ 3) จาก 2 ทีมที่เหลือ */
 function finale(stage){
   const my=seq,rk=ranking(),all=T.map(t=>t.id);
@@ -330,10 +332,10 @@ function finale(stage){
     if(i>=n){setTimeout(()=>{
       if(my!==seq)return abort();
       roul=false;riserStop();stinger();
-      if(stage===0){shown=1;pend=false;draw(true);burst();playTeam(rk[1].id,TEAM_MS,bedStart)}
+      if(stage===0){shown=1;pend=false;draw(true);burst();playTeam(rk[1].id,tms(rk[1].id),bedStart)}
       else{
         b3=true;draw(true);burst(.6);
-        playTeam(rk[2].id,TEAM_MS,()=>{   // เพลงอันดับ 3 แล้วต่อด้วยอันดับ 1
+        playTeam(rk[2].id,tms(rk[2].id),()=>{   // เพลงอันดับ 3 แล้วต่อด้วยอันดับ 1
           shown=2;b3=false;pend=false;draw(true);
           burst();setTimeout(grandFinale,2500);
           playTeam('_champ',13000);   // เพลง We Are The Champions วินาทีที่ 4-16 จางออกท้ายเพลง
