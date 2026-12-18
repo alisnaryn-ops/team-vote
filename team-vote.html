@@ -230,6 +230,13 @@ function drumroll(dur){
   while(t<t0+dur){const p=(t-t0)/dur;const v=.1+.5*p;nz(t,v,1800,.07,'bandpass');thump(t,v*.6,220,110,.07,'triangle');t+=.08-.045*p}
 }
 function crash(){if(!SND||!AC)return;const t=AC.currentTime+.02;nz(t,.55,6000,1.4,'highpass');thump(t,.8,130,40,.35);nz(t,.4,1800,.15,'bandpass')}
+function chime(){const t=AC.currentTime;[[784,0],[1046.5,.18],[1318.5,.36]].forEach(([f,d])=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.35,t+d+.02);g.gain.exponentialRampToValueAtTime(.001,t+d+.7);o.connect(g);g.connect(master);o.start(t+d);o.stop(t+d+.8)})}
+function sst(){const e=$('#sst');if(!e)return;
+  if(!SND){e.textContent='เสียงปิดอยู่';return}
+  const arr=Object.values(TA),ok=arr.filter(a=>a.readyState>=3&&!a._err).length,bad=arr.filter(a=>a._err).map(a=>decodeURIComponent(a.src.split('/').pop()));
+  e.textContent='ไฟล์เสียง '+ok+'/'+arr.length+(bad.length?' ⚠️ ขาด: '+bad.join(', '):'');
+}
+setInterval(sst,1000);
 function fwSound(){
   if(!SND||!AC)return;const t=AC.currentTime;
   nz(t,.45,900,.35,'bandpass');thump(t,.5,160,45,.3);
@@ -265,7 +272,7 @@ function stopMusic(){clearTimeout(musicTimer);musicTimer=0;if(musicGain){musicGa
 let shown=0,pend=false,firstScreen=true;
 function screenView(){
   const ph=S.phase||'closed',scr=S.screen||'qr';
-  const head=`<button class="go alt" id="snd" style="position:fixed;top:12px;right:12px;width:auto;padding:10px 16px;margin:0;z-index:70">${SND?'🔊 เสียงเปิดอยู่ (แตะเพื่อปิด)':'🔇 แตะเพื่อเปิดเสียง'}</button><h1 style="font-size:clamp(28px,5vw,56px);margin:10px 0 18px">🎄 โหวตทีมยอดเยี่ยม 🎆</h1>`;
+  const head=`<div style="position:fixed;top:12px;right:12px;z-index:70;text-align:right"><button class="go alt" id="snd" style="width:auto;padding:10px 16px;margin:0">${SND?'🔊 เสียงเปิดอยู่ (แตะเพื่อปิด)':'🔇 แตะเพื่อเปิดเสียง'}</button><div id="sst" style="font-size:12px;margin-top:4px;background:#fff;border-radius:8px;padding:2px 8px;display:inline-block"></div></div><h1 style="font-size:clamp(28px,5vw,56px);margin:10px 0 18px">🎄 โหวตทีมยอดเยี่ยม 🎆</h1>`;
   if(scr==='reveal'){
     const rk=ranking(),st=shown;
     return`<div class="center">${head}<div style="display:flex;flex-direction:column;align-items:center;gap:16px">`+[2,1,0].map((idx,i)=>{const t=rk[idx];
@@ -277,7 +284,8 @@ function screenView(){
 }
 function bindScreen(){
   const q=$('#qr');if(q&&window.QRCode){q.innerHTML='';const z=Math.floor(Math.min(innerHeight*.5,innerWidth*.8,420));new QRCode(q,{text:location.href.split('#')[0],width:z,height:z})}
-  const sb=$('#snd');if(sb)sb.onclick=()=>{if(!SND){ac();SND=true;prepSounds();nz(AC.currentTime,.3,2500,.1,'bandpass')}else{SND=false;stopTeam();stopMusic()}draw(true)};
+  sst();
+  const sb=$('#snd');if(sb)sb.onclick=()=>{if(!SND){ac();SND=true;prepSounds();Object.values(TA).forEach(a=>{if(!a._l){a._l=1;a.addEventListener('error',()=>{a._err=1})}});chime()}else{SND=false;stopTeam();stopMusic()}draw(true)};
   const tgt=S.screen==='reveal'?(S.reveal||0):0;
   if(firstScreen){firstScreen=false;if(tgt){shown=tgt;draw(true)}return}
   if(tgt<shown){shown=tgt;stopTeam();stopMusic();draw(true);return}
