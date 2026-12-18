@@ -80,7 +80,7 @@ button.go.alt{background:#fff;border:2px solid var(--navy);box-shadow:none}
 .fc.hl{background:linear-gradient(180deg,#fff8dc,#ffe58a);border:6px solid #ffc824;box-shadow:0 0 36px rgba(255,200,36,.95);transform:translate(-50%,-50%) scale(1.12) rotate(-2deg);animation:wig .18s ease-in-out infinite alternate}
 @keyframes wig{to{transform:translate(-50%,-50%) scale(1.12) rotate(2deg)}}
 /* การ์ดที่ถูกเฉลย: เลื่อนมากลางจอ ขยายใหญ่ โยกเบาๆ */
-.fc.champ{z-index:4;left:50%;transform:translate(-50%,-50%) scale(1.6);background:linear-gradient(180deg,#fff8dc,#ffe58a);border:6px solid #ffc824;box-shadow:0 18px 70px rgba(30,58,110,.45),0 0 80px rgba(255,200,36,.95);animation:champIn 5s cubic-bezier(.25,.1,.25,1) forwards,champBob 2.2s ease-in-out 5s infinite}
+.fc.champ{z-index:4;left:50%;transform:translate(-50%,-50%) scale(1.6);background:linear-gradient(180deg,#fff8dc,#ffe58a);border:6px solid #ffc824;box-shadow:0 18px 70px rgba(30,58,110,.45),0 0 80px rgba(255,200,36,.95);animation:champIn 5s cubic-bezier(.25,.1,.25,1) 3s both,champBob 2.2s ease-in-out 8s infinite}
 @keyframes champIn{0%{left:var(--x);transform:translate(-50%,-50%) scale(1);box-shadow:0 0 0 rgba(30,58,110,0)}55%{left:50%;transform:translate(-50%,-50%) scale(1.15)}100%{left:50%;transform:translate(-50%,-50%) scale(1.6)}}
 @keyframes champBob{0%,100%{transform:translate(-50%,-50%) scale(1.6) rotate(-1deg)}50%{transform:translate(-50%,-50%) scale(1.67) rotate(1deg)}}
 .fc.pick{z-index:3;left:50%;transform:translate(-50%,-50%) scale(1.45);background:linear-gradient(180deg,#fff8dc,#ffe58a);border:6px solid #ffc824;box-shadow:0 0 50px rgba(255,200,36,.95);animation:pickIn .9s cubic-bezier(.2,1.15,.4,1) forwards,pickBob 2s ease-in-out .9s infinite}
