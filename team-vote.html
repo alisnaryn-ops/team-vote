@@ -82,9 +82,9 @@ const CONFIG={
   DB_URL:"https://team-db5a1-default-rtdb.asia-southeast1.firebasedatabase.app",            // ใส่ URL Firebase Realtime Database เช่น https://xxxx-default-rtdb.asia-southeast1.firebasedatabase.app (ว่าง = โหมดทดลองในเครื่อง)
   ADMIN_PIN:"1225",     // รหัสเข้าหน้าแอดมิน (เปลี่ยนก่อนใช้งานจริง)
   TEAMS:[
-    {id:"baseball",name:"เบสบอล",icon:"⚾",sound:"sound-baseball.mp3",members:["ชมพู่","นัสตี้","ริน","เตย","เบนซ์","แจง","ฮอท","ตั้ม","สอาด","ไบร์ท"]},
-    {id:"aerobic",name:"แอโรบิก",icon:"🤸",sound:"sound-aerobic.mp3",members:["ปาล์ม","มุก","ปี่","แบมบู้","พลอย","บอล","ปลาวาฬ","แมน","อิฐ","ตุ๋ย"]},
-    {id:"cheer",name:"เชียร์ลีดเดอร์",icon:"📣",sound:"sound-cheer.mp3",members:["นิ้ง","มัท","แอนนี่","ดรีม","ลัคกี้","ธิดา","พล","ตาล","ต้น","เอ้"]}
+    {id:"baseball",name:"เบสบอล",icon:"⚾",members:["ชมพู่","นัสตี้","ริน","เตย","เบนซ์","แจง","ฮอท","ตั้ม","สอาด","ไบร์ท"]},
+    {id:"aerobic",name:"แอโรบิก",icon:"🤸",members:["ปาล์ม","มุก","ปี่","แบมบู้","พลอย","บอล","ปลาวาฬ","แมน","อิฐ","ตุ๋ย"]},
+    {id:"cheer",name:"เชียร์ลีดเดอร์",icon:"📣",members:["นิ้ง","มัท","แอนนี่","ดรีม","ลัคกี้","ธิดา","พล","ตาล","ต้น","เอ้"]}
   ],
   STAFF:[],             // รายชื่อ staff เช่น ["สมชาย","สมหญิง"]
   EXECS:[]              // รายชื่อผู้บริหาร เช่น ["คุณA","คุณB"]
@@ -213,50 +213,36 @@ function bindAdmin(){
   const q=$('#qr');if(q&&window.QRCode){q.innerHTML='';new QRCode(q,{text:location.href.split('#')[0],width:Math.min(300,innerWidth-90),height:Math.min(300,innerWidth-90)})}
 }
 
-/* ---- เสียง (สังเคราะห์ ไม่ต้องใช้ไฟล์) ---- */
-let AC,master,NB,SND=false;
-function ac(){
-  if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=.9;master.connect(AC.destination);
-    NB=AC.createBuffer(1,AC.sampleRate*1.5,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
-  if(AC.state==='suspended')AC.resume();
-}
-function nz(t,vol,freq,dur,type){const s=AC.createBufferSource();s.buffer=NB;const f=AC.createBiquadFilter();f.type=type||'bandpass';f.frequency.value=freq;f.Q.value=.8;
-  const g=AC.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f);f.connect(g);g.connect(master);s.start(t);s.stop(t+dur+.05)}
-function thump(t,vol,f0,f1,dur,type){const o=AC.createOscillator();o.type=type||'sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);
-  const g=AC.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.05)}
-function duck(){}
-function drumroll(dur){
-  if(!SND||!AC)return;const t0=AC.currentTime+.05;let t=t0;duck(dur+1.2);
-  while(t<t0+dur){const p=(t-t0)/dur;const v=.1+.5*p;nz(t,v,1800,.07,'bandpass');thump(t,v*.6,220,110,.07,'triangle');t+=.08-.045*p}
-}
-function crash(){if(!SND||!AC)return;const t=AC.currentTime+.02;nz(t,.55,6000,1.4,'highpass');thump(t,.8,130,40,.35);nz(t,.4,1800,.15,'bandpass')}
-function chime(){const t=AC.currentTime;[[784,0],[1046.5,.18],[1318.5,.36]].forEach(([f,d])=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.35,t+d+.02);g.gain.exponentialRampToValueAtTime(.001,t+d+.7);o.connect(g);g.connect(master);o.start(t+d);o.stop(t+d+.8)})}
-function sst(){const e=$('#sst');if(!e)return;
-  if(!SND){e.textContent='เสียงปิดอยู่';return}
-  const arr=Object.values(TA),ok=arr.filter(a=>a.readyState>=3&&!a._err).length,bad=arr.filter(a=>a._err).map(a=>decodeURIComponent(a.src.split('/').pop()));
-  e.textContent='ไฟล์เสียง '+ok+'/'+arr.length+(bad.length?' ⚠️ ขาด: '+bad.join(', '):'')+(curTA?' ♪ '+tm(curId).name:'');
-}
+/* ---- เสียงลุ้นอันดับ ---- */
+let SND=false,DR=null;
+const TS={cheer:'sound-cheer.mp3',aerobic:'sound-aerobic.mp3',baseball:'sound-baseball.mp3'};   // เสียงประจำทีม (เพิ่มทีมอื่นตรงนี้)
+let TA={},curTA=null;
+function allAud(){return[DR,...Object.values(TA)].filter(Boolean)}
+function sst(){const e=$('#sst');if(!e)return;if(!SND){e.textContent='เสียงปิดอยู่';return}
+  const arr=allAud(),ok=arr.filter(a=>a.readyState>=2&&!a._err).length,bad=arr.filter(a=>a._err).map(a=>decodeURIComponent(a.src.split('/').pop()));
+  e.textContent='ไฟล์เสียง '+ok+'/'+arr.length+(bad.length?' ⚠️ ขาด: '+bad.join(', '):'')}
 setInterval(sst,1000);
-function fwSound(){
-  if(!SND||!AC)return;const t=AC.currentTime;
-  nz(t,.45,900,.35,'bandpass');thump(t,.5,160,45,.3);
-  for(let i=0;i<9;i++)nz(t+.1+Math.random()*.8,.1+Math.random()*.15,3000+Math.random()*3500,.05,'highpass');
-}
-let TA={},curTA=null,curId='';
-let rollFile=false;
-function rollStart(step){const d=TA.drum;if(step===2&&d&&d.readyState>=3){rollFile=true;d.currentTime=0;d.volume=1;d.play().catch(()=>{});duck(8);return 5000}rollFile=false;drumroll(2.2);return 2250}
-function prepSounds(){if(!TA.crowd3){const q=new Audio('sound-crowd3.mp3');q.preload='auto';TA.crowd3=q}
-  if(!TA.applause){const p=new Audio('sound-applause.mp3');p.preload='auto';TA.applause=p}
-  if(!TA.drum){const d=new Audio('sound-drumroll.mp3');d.preload='auto';TA.drum=d}
-  T.forEach(t=>{if(t.sound&&!TA[t.id]){const a=new Audio(t.sound);a.preload='auto';TA[t.id]=a}})}
+function mkAud(src){const a=new Audio(src);a.preload='auto';a.addEventListener('error',()=>{a._err=1});return a}
 function fadeOut(a){let v=a.volume;const iv=setInterval(()=>{v-=.1;if(v<=0){clearInterval(iv);a.pause();a.volume=1}else a.volume=v},120)}
-function stopTeam(){if(curTA){const a=curTA;curTA=null;clearTimeout(a._t);fadeOut(a)}}
-function playTeam(id,v=1){
-  if(!SND)return;stopTeam();const a=TA[id];if(!a)return;
-  a.volume=v;a.currentTime=0;curTA=a;curId=id;a.play().catch(()=>{});duck(22);
-  a._t=setTimeout(()=>{if(curTA===a)stopTeam()},20000);
+let seq=0;const R2_MS=8000;   // เวลาเล่นเพลงอันดับ 2 ก่อนต่อเพลงอันดับ 1 (มิลลิวินาที)
+function stopTeam(){if(curTA){const a=curTA;curTA=null;clearTimeout(a._t);a.onended=null;fadeOut(a)}}
+function stopAll(){seq++;stopTeam()}
+function playTeam(id,ms=20000,next){
+  const my=seq,go=()=>{if(my===seq&&next)next()};
+  if(!SND||!TA[id]){go();return}
+  stopTeam();const a=TA[id];a.volume=1;a.currentTime=0;curTA=a;a.play().catch(()=>{});
+  a.onended=()=>{if(curTA===a){clearTimeout(a._t);curTA=null;a.onended=null;go()}};
+  a._t=setTimeout(()=>{if(curTA===a){stopTeam();setTimeout(go,500)}},ms);
 }
-
+function toggleSound(){
+  SND=!SND;
+  if(SND){
+    if(!DR)DR=mkAud('sound-drumroll.mp3');
+    Object.keys(TS).forEach(id=>{if(!TA[id])TA[id]=mkAud(TS[id])});
+    allAud().forEach(a=>{a.volume=1;a.play().then(()=>{a.pause();a.currentTime=0}).catch(()=>{})});
+  }else{seq++;allAud().forEach(a=>a.pause());curTA=null}
+  draw(true);
+}
 /* ---- จอ TV (#screen) ---- */
 let shown=0,pend=false,firstScreen=true;
 function screenView(){
@@ -273,14 +259,13 @@ function screenView(){
 }
 function bindScreen(){
   const q=$('#qr');if(q&&window.QRCode){q.innerHTML='';const z=Math.floor(Math.min(innerHeight*.5,innerWidth*.8,420));new QRCode(q,{text:location.href.split('#')[0],width:z,height:z})}
-  sst();
-  const sb=$('#snd');if(sb)sb.onclick=()=>{if(!SND){ac();SND=true;prepSounds();Object.values(TA).forEach(a=>{if(!a._l){a._l=1;a.addEventListener('error',()=>{a._err=1})}});chime()}else{SND=false;stopTeam()}draw(true)};
+  sst();const sb=$('#snd');if(sb)sb.onclick=toggleSound;
   const tgt=S.screen==='reveal'?(S.reveal||0):0;
   if(firstScreen){firstScreen=false;if(tgt){shown=tgt;draw(true)}return}
-  if(tgt<shown){shown=tgt;stopTeam();draw(true);return}
-  if(tgt>shown&&!pend){pend=true;const wait=SND?rollStart(shown+1):700;
-    setTimeout(()=>{shown+=1;pend=false;if(!rollFile)crash();const rk=ranking();playTeam(rk[shown===1?2:0].id,shown===2?.55:1);if(shown===1&&SND){const q=TA.crowd3;if(q){q.currentTime=0;q.volume=1;q.play().catch(()=>{})}}
-    if(shown===2&&SND){const ap=TA.applause;if(ap){ap.currentTime=0;ap.volume=1;ap.play().catch(()=>{})}}draw(true);burst();if(shown===2){setTimeout(burst,500);setTimeout(burst,1000);setTimeout(burst,1700)}},wait)}
+  if(tgt<shown){shown=tgt;stopAll();if(DR)DR.pause();draw(true);return}
+  if(tgt>shown&&!pend){pend=true;
+    let wait=700;if(SND&&DR&&DR.readyState>=3){DR.currentTime=0;DR.volume=1;DR.play().catch(()=>{});wait=5000}
+    setTimeout(()=>{shown+=1;pend=false;{const rk=ranking();if(shown===1)playTeam(rk[2].id);else playTeam(rk[1].id,R2_MS,()=>playTeam(rk[0].id))}draw(true);burst();if(shown===2){setTimeout(burst,500);setTimeout(burst,1000);setTimeout(burst,1700)}},wait)}
 }
 
 /* ---- เฉลยอันดับ ---- */
@@ -330,7 +315,6 @@ draw(true);
 const fx=$('#fw').getContext('2d');let P=[];
 function fit2(){fx.canvas.width=innerWidth;fx.canvas.height=innerHeight}fit2();addEventListener('resize',fit2);
 function burst(scale=1){
-  fwSound();
   const cx=innerWidth*(.2+Math.random()*.6),cy=innerHeight*(.15+Math.random()*.35),col=['#ffc824','#ff5d8f','#fff','#4cd964','#ff7a3d','#7a5cff'];
   for(let i=0;i<70*scale+20;i++){const a=Math.random()*6.283,s=1+Math.random()*5*scale+1;
     P.push({x:cx,y:cy,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:60+Math.random()*30,c:col[i%col.length]})}
