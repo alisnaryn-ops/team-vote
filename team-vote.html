@@ -20,7 +20,14 @@ h1{font-size:26px;margin:8px 0 4px;text-align:center}
 .teams{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .team{background:#fff;border:5px dotted #cfeaff;border-radius:22px;padding:14px 4px;text-align:center;font:inherit;font-weight:600;color:var(--navy);cursor:pointer;transition:transform .15s}
 .team .ic{font-size:40px;display:block;margin-bottom:6px}
-.team.sel{border-color:var(--yellow);background:#fff8dc;transform:scale(1.05)}
+.team{position:relative;-webkit-tap-highlight-color:transparent;transition:transform .12s,background .15s,border-color .15s,box-shadow .15s}
+.team:active:not([disabled]){transform:scale(.92)}
+.team.sel{background:linear-gradient(180deg,#ffe58a,#ffc824);border:5px solid var(--navy);box-shadow:0 8px 20px rgba(30,58,110,.35);transform:scale(1.07)}
+.team.sel::after{content:'✓';position:absolute;top:-12px;right:-8px;width:32px;height:32px;border-radius:50%;background:#22a45d;color:#fff;display:grid;place-items:center;font-size:19px;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+button.go{-webkit-tap-highlight-color:transparent;transition:transform .1s,box-shadow .1s,background .15s}
+button.go:active:not(:disabled){transform:translateY(4px);box-shadow:0 0 0 #d9a400}
+button.go.ready{animation:pulse 1.4s infinite;background:#ffb800}
+@keyframes pulse{50%{transform:scale(1.03)}}
 .team[disabled]{opacity:.4;cursor:not-allowed}
 .team small{display:block;font-weight:400;font-size:12px}
 select,input{width:100%;font:inherit;padding:12px;border-radius:14px;border:2px solid #cfeaff;color:var(--navy);background:#fff}
@@ -39,7 +46,7 @@ button.go.alt{background:#fff;border:2px solid var(--navy);box-shadow:none}
 .slot.hide{opacity:.35;justify-content:center;font-size:22px}
 .pop{animation:pop .6s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
-@media (prefers-reduced-motion:reduce){.pop{animation:none}}
+@media (prefers-reduced-motion:reduce){.pop,button.go.ready{animation:none}}
 :focus-visible{outline:3px solid var(--navy);outline-offset:2px}
 </style>
 </head>
@@ -93,7 +100,7 @@ function ranking(){const c=counts(),k=tieCounts();return[...T].sort((a,b)=>c[b.i
 function cards(ids,own){
   return`<div class="teams">${ids.map(id=>{const t=tm(id);const dis=id===own;
     return`<button class="team ${sel===id?'sel':''}" data-t="${id}" ${dis?'disabled':''}><span class="ic">${t.icon}</span>${t.name}${dis?'<small>ทีมของคุณ</small>':''}</button>`}).join('')}</div>
-    <button class="go" id="ok" ${sel?'':'disabled'}>ยืนยันโหวต</button>`;
+    <button class="go ${sel?'ready':''}" id="ok" ${sel?'':'disabled'}>${sel?'ยืนยันโหวต '+tm(sel).name+' ✓':'เลือกทีมก่อน'}</button>`;
 }
 function voterView(){
   const ph=S.phase||'closed',p=location.hash==='#show'?null:(people[me]||(me.startsWith('staff:')?{name:'Staff/Guest',role:'staff'}:null));
@@ -103,20 +110,20 @@ function voterView(){
     const all=Object.keys(people).sort((x,y)=>x.localeCompare(y,'th'));
     h+=`<p class="sub">เลือกชื่อของคุณก่อนเริ่มโหวต</p><div class="panel"><select id="who"><option value="">— เลือกชื่อ —</option><option value="__staff">Staff/Guest</option>
     ${all.map(n=>`<option>${n}</option>`).join('')}</select>
-    <button class="go" id="next">ถัดไป</button></div>`;
+    <button class="go" id="next" disabled>เลือกชื่อก่อน</button></div>`;
     return h;
   }
   const voted=S.votes&&S.votes[me],tvoted=S.tie&&S.tie[me];
   h+=`<p class="sub">สวัสดี ${p.name}</p>`;
-  const msg=(i,t)=>`<div class="panel center"><div class="big">${i}</div><p>${t}</p></div>`;
+  const msg=(i,t)=>`<div class="panel center pop"><div class="big">${i}</div><p>${t}</p></div>`;
   if(ph==='closed')h+=msg('⏳','ยังไม่เปิดโหวต รอประกาศจากพิธีกรสักครู่');
   else if(ph==='open'){
     if(p.role==='exec')h+=msg('🎅','ผู้บริหารโหวตเฉพาะรอบตัดสินเมื่อคะแนนเสมอ<br>รอประกาศสักครู่');
-    else if(voted)h+=msg('🎁','โหวตเรียบร้อยแล้ว ขอบคุณครับ/ค่ะ<br>รอลุ้นผลบนจอ');
+    else if(voted)h+=msg('✅','โหวตเรียบร้อยแล้ว ขอบคุณครับ/ค่ะ<br>รอลุ้นผลบนจอ');
     else h+=`<p class="sub">เลือกทีมที่ชอบที่สุด${p.team?' (โหวตทีมตัวเองไม่ได้)':''}</p>`+cards(T.map(t=>t.id),p.team);
   }else if(ph==='tiebreak'){
     if(p.role!=='exec')h+=msg('⚖️','คะแนนเสมอ กำลังให้ผู้บริหารตัดสิน');
-    else if(tvoted)h+=msg('🎁','ส่งคะแนนตัดสินแล้ว ขอบคุณครับ/ค่ะ');
+    else if(tvoted)h+=msg('✅','ส่งคะแนนตัดสินแล้ว ขอบคุณครับ/ค่ะ');
     else h+=`<p class="sub">คะแนนเสมอ โปรดตัดสินระหว่างทีมเหล่านี้</p>`+cards(S.tieTeams||[],null);
   }else h+=msg('🎆','ปิดโหวตแล้ว ลุ้นผลบนจอได้เลย');
   if(!voted&&!tvoted)h+='<div class="center"><button class="link" id="other">ไม่ใช่ฉัน เลือกใหม่</button></div>';
@@ -125,10 +132,11 @@ function voterView(){
 function bindVoter(){
   const q=$('#qr');if(q&&window.QRCode){q.innerHTML='';const z=Math.min(340,innerWidth-90);new QRCode(q,{text:location.href.split('#')[0],width:z,height:z})}
   const b3=$('#bk3');if(b3)b3.onclick=()=>{location.hash='#admin'};
-  const w=$('#who');if(w)$('#next').onclick=()=>{if(w.value){me=w.value==='__staff'?'staff:'+Math.random().toString(36).slice(2,9):w.value;localStorage.setItem('tv_me',me);sel='';if(location.hash==='#show')location.hash='';draw(true)}};
-  document.querySelectorAll('.team').forEach(b=>b.onclick=()=>{sel=b.dataset.t;draw(true)});
+  const w=$('#who');if(w){w.onchange=()=>{const n=$('#next');n.disabled=!w.value;n.classList.toggle('ready',!!w.value);n.textContent=w.value?'ถัดไป: '+(w.value==='__staff'?'Staff/Guest':w.value)+' ✓':'เลือกชื่อก่อน'}}
+  if(w)$('#next').onclick=()=>{if(w.value){me=w.value==='__staff'?'staff:'+Math.random().toString(36).slice(2,9):w.value;localStorage.setItem('tv_me',me);sel='';if(location.hash==='#show')location.hash='';draw(true)}};
+  document.querySelectorAll('.team').forEach(b=>b.onclick=()=>{sel=b.dataset.t;if(navigator.vibrate)navigator.vibrate(25);draw(true)});
   const ok=$('#ok');if(ok)ok.onclick=async()=>{
-    ok.disabled=true;const key=S.phase==='tiebreak'?'tie':'votes';
+    ok.disabled=true;ok.classList.remove('ready');ok.textContent='กำลังส่งโหวต...';if(navigator.vibrate)navigator.vibrate(60);const key=S.phase==='tiebreak'?'tie':'votes';
     const fresh=await api.get();if(fresh[key]&&fresh[key][me]){S=fresh;draw(true);return}
     await api.set(key+'/'+me,sel);burst();sel='';S=await api.get();draw(true)};
   const o=$('#other');if(o)o.onclick=()=>{me='';localStorage.removeItem('tv_me');sel='';draw(true)};
