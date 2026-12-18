@@ -73,28 +73,25 @@ button.go.alt{background:#fff;border:2px solid var(--navy);box-shadow:none}
 @keyframes champ{from{transform:translateY(0) scale(1);box-shadow:none}}
 @keyframes bob{0%,100%{transform:translateY(14vh) scale(1.28)}50%{transform:translateY(14vh) scale(1.34)}}
 @media (prefers-reduced-motion:reduce){.slot.out{display:none}.slot.champ{animation:none}}
-.fin{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(12px,3vw,40px);width:min(1000px,94vw);margin:6vh auto 0;align-items:center;min-height:52vh}
-.fc{background:#fff;border:6px dotted #cfeaff;border-radius:28px;padding:clamp(18px,4vw,48px) 8px;text-align:center;font-weight:600;font-size:clamp(20px,3.6vw,46px);transition:transform .09s,box-shadow .09s,background .09s,border-color .09s;position:relative}
-.fc .ic{display:block;font-size:clamp(56px,10vw,130px);margin-bottom:6px}
+.fin{position:relative;width:min(1100px,96vw);height:min(62vh,560px);margin:2vh auto 0}
+.fc{--x:calc(16.667% + var(--i)*33.333%);position:absolute;top:50%;left:var(--x);width:30%;transform:translate(-50%,-50%);background:#fff;border:6px dotted #cfeaff;border-radius:28px;padding:clamp(16px,3.5vw,40px) 8px;text-align:center;font-weight:600;font-size:clamp(20px,3.4vw,44px);transition:transform .09s,box-shadow .09s,background .09s,border-color .09s}
+.fc .ic{display:block;font-size:clamp(56px,9vw,120px);margin-bottom:6px}
 .fc small{display:block;font-size:.45em;font-weight:400;margin-top:4px}
-.fc.hl{background:linear-gradient(180deg,#fff8dc,#ffe58a);border:6px solid #ffc824;box-shadow:0 0 36px rgba(255,200,36,.95);transform:scale(1.12) rotate(-2deg);animation:wig .18s ease-in-out infinite alternate}
-@keyframes wig{to{transform:scale(1.12) rotate(2deg)}}
-.fc.pick{z-index:2;background:linear-gradient(180deg,#fff8dc,#ffe58a);border:6px solid #ffc824;box-shadow:0 0 40px rgba(255,200,36,.9);animation:r2Grow .9s cubic-bezier(.2,1.4,.4,1) forwards,r2Bob 2s ease-in-out .9s infinite}
-@keyframes r2Grow{from{transform:scale(1.12)}to{transform:scale(1.3)}}
-@keyframes r2Bob{0%,100%{transform:scale(1.3) rotate(-1.2deg)}50%{transform:scale(1.36) rotate(1.2deg)}}
-.fc.faded{animation:fadedOut .8s ease forwards}
-@keyframes fadedOut{to{opacity:.35;transform:scale(.88)}}
-.fc.r2s{border:6px solid #ffc824;animation:r2Shrink .7s ease forwards}
-@keyframes r2Shrink{from{transform:scale(1.3)}to{transform:scale(.92);opacity:.75}}
+.fc.hl{background:linear-gradient(180deg,#fff8dc,#ffe58a);border:6px solid #ffc824;box-shadow:0 0 36px rgba(255,200,36,.95);transform:translate(-50%,-50%) scale(1.12) rotate(-2deg);animation:wig .18s ease-in-out infinite alternate}
+@keyframes wig{to{transform:translate(-50%,-50%) scale(1.12) rotate(2deg)}}
+/* การ์ดที่ถูกเฉลย: เลื่อนมากลางจอ ขยายใหญ่ โยกเบาๆ */
+.fc.pick{z-index:3;left:50%;transform:translate(-50%,-50%) scale(1.45);background:linear-gradient(180deg,#fff8dc,#ffe58a);border:6px solid #ffc824;box-shadow:0 0 50px rgba(255,200,36,.95);animation:pickIn .9s cubic-bezier(.2,1.15,.4,1) forwards,pickBob 2s ease-in-out .9s infinite}
+@keyframes pickIn{from{left:var(--x);transform:translate(-50%,-50%) scale(1.12)}to{left:50%;transform:translate(-50%,-50%) scale(1.45)}}
+@keyframes pickBob{0%,100%{transform:translate(-50%,-50%) scale(1.45) rotate(-1.5deg)}50%{transform:translate(-50%,-50%) scale(1.52) rotate(1.5deg)}}
+/* ที่เหลือจางออก */
+.fc.fade{opacity:.12;transform:translate(-50%,-50%) scale(.85);animation:fadeOut .8s ease forwards}
+@keyframes fadeOut{from{opacity:1;transform:translate(-50%,-50%) scale(1)}to{opacity:.12;transform:translate(-50%,-50%) scale(.85)}}
+.fc.ghost{opacity:.12;transform:translate(-50%,-50%) scale(.85)}
+.fc.leave{opacity:.12;transform:translate(-50%,-50%) scale(.85);animation:leave .8s ease forwards}
+@keyframes leave{from{left:50%;opacity:1;transform:translate(-50%,-50%) scale(1.45)}to{left:var(--x);opacity:.12;transform:translate(-50%,-50%) scale(.85)}}
 .fc.back{animation:backIn .7s ease}
-@keyframes backIn{from{opacity:.35;transform:scale(.88)}}
-.fc.r2d{border:6px solid #ffc824;opacity:.75;transform:scale(.92)}
-.fc.win{z-index:2;background:linear-gradient(180deg,#fff8dc,#ffe58a);border:6px solid #ffc824;box-shadow:0 0 50px rgba(255,200,36,.95);animation:winGrow 1s cubic-bezier(.2,1.4,.4,1) forwards,winBob 2s ease-in-out 1s infinite}
-@keyframes winGrow{from{transform:scale(1.12) rotate(0)}to{transform:scale(1.38) rotate(0)}}
-@keyframes winBob{0%,100%{transform:scale(1.38) rotate(-1.5deg)}50%{transform:scale(1.46) rotate(1.5deg)}}
-.fc.dim{animation:dimOut .9s ease forwards}
-@keyframes dimOut{to{opacity:.2;transform:scale(.84) translateY(10px)}}
-@media (prefers-reduced-motion:reduce){.fc.hl,.fc.pick,.fc.r2s,.fc.faded,.fc.back,.fc.win,.fc.dim{animation:none}.fc.pick{transform:scale(1.3)}.fc.r2s{transform:scale(.92);opacity:.75}.fc.faded{opacity:.35;transform:scale(.88)}.fc.win{transform:scale(1.38)}.fc.dim{opacity:.2;transform:scale(.84)}}
+@keyframes backIn{from{opacity:.12;transform:translate(-50%,-50%) scale(.85)}}
+@media (prefers-reduced-motion:reduce){.fc.hl,.fc.pick,.fc.fade,.fc.leave,.fc.back{animation:none}}
 .slot.big{width:min(760px,92vw);font-size:clamp(30px,5vw,56px);min-height:110px}
 .slot.hide{opacity:.35;justify-content:center;font-size:22px}
 .pop{animation:pop .6s cubic-bezier(.2,1.6,.4,1)}
@@ -250,14 +247,14 @@ let TA={},curTA=null;
 function allAud(){return[DR,...Object.values(TA)].filter(Boolean)}
 function sst(){const e=$('#sst');if(!e)return;if(!SND){e.textContent='เสียงปิดอยู่';return}
   const arr=allAud(),ok=arr.filter(a=>a.readyState>=2&&!a._err).length,bad=arr.filter(a=>a._err).map(a=>decodeURIComponent(a.src.split('/').pop()));
-  if(!bad.length&&DR&&DR._blocked){e.textContent='⚠️ เบราว์เซอร์บล็อกเสียง ลองปิดแล้วแตะปุ่มเปิดเสียงใหม่';return}
+  if(!bad.length&&AC&&AC.state==='suspended'){e.textContent='⚠️ เบราว์เซอร์บล็อกเสียง ลองปิดแล้วแตะปุ่มเปิดเสียงใหม่';return}
   e.textContent='ไฟล์เสียง '+ok+'/'+arr.length+(bad.length?' ⚠️ ขาด: '+bad.join(', '):'')+(curTA?' ♪ กำลังเล่นเพลงทีม':'')}
 setInterval(sst,1000);
 function mkAud(src){const a=new Audio(src);a.preload='auto';a.addEventListener('error',()=>{a._err=1});return a}
 function fadeOut(a){let v=a.volume;const iv=setInterval(()=>{v-=.1;if(v<=0){clearInterval(iv);a.pause();a.volume=1}else a.volume=v},120)}
 let seq=0;const R2_MS=8000;   // เวลาเล่นเพลงอันดับ 2 ก่อนต่อเพลงอันดับ 1 (มิลลิวินาที)
 function stopTeam(){if(curTA){const a=curTA;curTA=null;clearTimeout(a._t);a.onended=null;fadeOut(a)}}
-function stopAll(){seq++;stopTeam()}
+function stopAll(){seq++;riserStop();stopTeam()}
 function playTeam(id,ms=20000,next){
   const my=seq,go=()=>{if(my===seq&&next)next()};
   if(!SND||!TA[id]){if(next)setTimeout(go,ms);return}
@@ -265,27 +262,43 @@ function playTeam(id,ms=20000,next){
   a.onended=()=>{if(curTA===a){clearTimeout(a._t);curTA=null;a.onended=null;go()}};
   a._t=setTimeout(()=>{if(curTA===a){stopTeam();setTimeout(go,500)}},ms);
 }
+/* ---- เสียงสังเคราะห์สำหรับลุ้น (ไม่ต้องใช้ไฟล์): ติ๊กตามจังหวะกรอบ + เสียงไต่ระดับ + เสียงกระแทกตอนหยุด ---- */
+let AC=null,riser=null;
+function ac(){if(!SND)return null;if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return null}}if(AC.state==='suspended')AC.resume();return AC}
+function env(g,t,a,d,pk){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(pk,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d)}
+function tick(p){const c=ac();if(!c)return;const t=c.currentTime,o=c.createOscillator(),g=c.createGain();
+  o.type='triangle';o.frequency.setValueAtTime(520+p*620,t);o.frequency.exponentialRampToValueAtTime(240+p*220,t+.07);
+  env(g,t,.004,.09+p*.08,.3+p*.25);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+.25)}
+function riserStart(sec){const c=ac();if(!c)return;const t=c.currentTime,o=c.createOscillator(),f=c.createBiquadFilter(),g=c.createGain();
+  o.type='sawtooth';o.frequency.setValueAtTime(65,t);o.frequency.exponentialRampToValueAtTime(240,t+sec);
+  f.type='lowpass';f.frequency.setValueAtTime(180,t);f.frequency.exponentialRampToValueAtTime(2600,t+sec);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.14,t+sec);
+  o.connect(f);f.connect(g);g.connect(c.destination);o.start(t);o.stop(t+sec+.3);riser={o,g}}
+function riserStop(){if(riser&&AC){try{const t=AC.currentTime;riser.g.gain.cancelScheduledValues(t);riser.g.gain.setValueAtTime(Math.max(riser.g.gain.value,.0001),t);riser.g.gain.exponentialRampToValueAtTime(.0001,t+.08);riser.o.stop(t+.1)}catch(e){}}riser=null}
+function stinger(){const c=ac();if(!c)return;const t=c.currentTime;
+  [[784,.3],[1175,.22],[1568,.16]].forEach(([fq,pk])=>{const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=fq;env(g,t,.01,1.4,pk);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+1.5)});
+  const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(45,t+.35);env(g,t,.005,.4,.7);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+.5)}
 function toggleSound(){
   SND=!SND;
   if(SND){
-    if(!DR)DR=mkAud('sound-drumroll.mp3');
+    {const c=ac();if(c){tick(.3);setTimeout(()=>tick(.7),170);setTimeout(()=>tick(1),340)}}   // ทดสอบเสียง: ติ๊กสั้นๆ
     Object.keys(TS).forEach(id=>{if(!TA[id])TA[id]=mkAud(TS[id])});
     allAud().forEach(a=>{a.volume=1;
       if(a===DR){a._blocked=0;a.play().catch(e=>{if(e&&e.name==='NotAllowedError')a._blocked=1;else a._err=1});setTimeout(()=>{a.pause();a.currentTime=0},1500)}   // ทดสอบเสียง: กลองรัวสั้นๆ
       else{a.muted=true;a.play().then(()=>{a.pause();a.currentTime=0;a.muted=false}).catch(()=>{a.muted=false})}});
-  }else{seq++;allAud().forEach(a=>a.pause());curTA=null}
+  }else{seq++;riserStop();allAud().forEach(a=>a.pause());curTA=null}
   draw(true);
 }
 /* ---- จอ TV (#screen) ---- */
 let shown=0,pend=false,firstScreen=true,champ=false,roul=false,b3=false;
-const R3_MS=5000;   // เวลาเล่นเพลงอันดับ 3 (มิลลิวินาที)
+const TEAM_MS=8000;   // เวลาเล่นเพลงของแต่ละทีม (มิลลิวินาที)
 /* กรอบไฟวิ่งวนการ์ด: stage 0 = ลุ้นอันดับ 2 จาก 3 ทีม, stage 1 = ลุ้นอันดับ 1 (และ 3) จาก 2 ทีมที่เหลือ */
 function finale(stage){
   const my=seq,rk=ranking(),all=T.map(t=>t.id);
   const order=stage===0?all:all.filter(id=>id!==rk[1].id),target=stage===0?rk[1].id:rk[2].id;
   const L=order.length,n=(stage===0?18:16)+order.indexOf(target);let i=0;
   roul=true;stopTeam();
-  if(SND&&DR&&DR.readyState>=3){DR.currentTime=0;DR.volume=1;DR.play().catch(()=>{})}
+  {let tot=.3;for(let k=0;k<n;k++)tot+=(110+Math.pow(k/n,3)*650)/1000;riserStart(tot)}
   draw(true);
   const abort=()=>{pend=false;roul=false};
   const step=()=>{
@@ -293,17 +306,17 @@ function finale(stage){
     const cs=[...document.querySelectorAll('.fc')].filter(c=>order.includes(c.dataset.t));
     cs.forEach(c=>c.classList.remove('hl'));
     if(cs[i%L])cs[i%L].classList.add('hl');
-    if(navigator.vibrate)navigator.vibrate(10);
+    tick(i/n);if(navigator.vibrate)navigator.vibrate(10);
     if(i>=n){setTimeout(()=>{
       if(my!==seq)return abort();
-      roul=false;if(DR)DR.pause();
-      if(stage===0){shown=1;pend=false;draw(true);burst();playTeam(rk[1].id)}
+      roul=false;riserStop();stinger();
+      if(stage===0){shown=1;pend=false;draw(true);burst();playTeam(rk[1].id,TEAM_MS)}
       else{
         b3=true;draw(true);burst(.6);
-        playTeam(rk[2].id,R3_MS,()=>{   // เพลงอันดับ 3 สั้นๆ แล้วต่อด้วยอันดับ 1
+        playTeam(rk[2].id,TEAM_MS,()=>{   // เพลงอันดับ 3 แล้วต่อด้วยอันดับ 1
           shown=2;b3=false;pend=false;draw(true);
           burst();setTimeout(burst,500);setTimeout(burst,1200);setTimeout(burst,1900);
-          playTeam(rk[0].id);
+          playTeam(rk[0].id,TEAM_MS);
         });
       }
     },900);return}
@@ -320,14 +333,16 @@ function screenView(){
       return`<div class="center">${head}<div class="rv">${[1,2,3].map(r=>`<div class="slot big hide">อันดับที่ ${r} ?</div>`).join('')}</div></div>`;
     }
     const id1=rk[0].id,id2=rk[1].id,id3=rk[2].id;
-    const fc=T.map(t=>{const r=rk.findIndex(x=>x.id===t.id)+1;let cls='',sub='';
+    const rev=st>=2?[id1,id2,id3]:(st===1&&b3)?[id2,id3]:st===1?[id2]:[];
+    const fc=T.map((t,idx)=>{const r=rk.findIndex(x=>x.id===t.id)+1;let cls='';
       const lab=r===1?'<small>🏆 ชนะเลิศ</small>':`<small>อันดับที่ ${r}</small>`;
-      if(st===0){cls=''}
-      else if(st===1&&b3){cls=t.id===id3?'pick':t.id===id2?'r2d':'faded';if(t.id!==id1)sub=lab}
-      else if(st===1&&!roul){cls=t.id===id2?'pick':'faded';if(t.id===id2)sub=lab}
-      else if(st===1){cls=t.id===id2?'r2s':'back';if(t.id===id2)sub=lab}
-      else{cls=t.id===id1?'pick':t.id===id2?'r2d':'r2s';sub=lab}
-      return`<div class="fc ${cls}" data-t="${t.id}"><span class="ic">${t.icon}</span>${t.name}${sub}</div>`}).join('');
+      if(st===0)cls='';
+      else if(st===1&&b3)cls=t.id===id3?'pick':t.id===id2?'ghost':'fade';
+      else if(st===1&&!roul)cls=t.id===id2?'pick':'fade';
+      else if(st===1)cls=t.id===id2?'leave':'back';
+      else cls=t.id===id1?'pick':t.id===id3?'leave':'ghost';
+      const sub=rev.includes(t.id)?lab:'';
+      return`<div class="fc ${cls}" style="--i:${idx}" data-t="${t.id}"><span class="ic">${t.icon}</span>${t.name}${sub}</div>`}).join('');
     return`<div class="center">${head}<div class="fin">${fc}</div></div>`;
   }
   const msg={closed:'เตรียมตัวให้พร้อม ใกล้เปิดโหวตแล้ว',open:'เปิดโหวตแล้ว สแกนเลย!',tiebreak:'คะแนนเสมอ ผู้บริหารกำลังตัดสิน',done:'ปิดโหวตแล้ว ลุ้นผลกันเลย'}[ph];
