@@ -3,11 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="only light">
+<meta name="supported-color-schemes" content="light">
+<meta name="theme-color" content="#8fd0ff">
 <title>โหวตทีมยอดเยี่ยม</title>
 <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
-:root{--navy:#1e3a6e;--yellow:#ffc824;--ink:#16254a;--sky1:#8fd0ff;--sky2:#d9f0ff}
+:root{color-scheme:only light;--navy:#1e3a6e;--yellow:#ffc824;--ink:#16254a;--sky1:#8fd0ff;--sky2:#d9f0ff}
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%;font-family:'Kanit','Noto Sans Thai',sans-serif;color:var(--navy)}
 body{background:linear-gradient(180deg,var(--sky1),var(--sky2));min-height:100vh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
@@ -149,14 +152,14 @@ function adminView(){
   const ph=S.phase||'closed',c=counts(),k=tieCounts(),tied=tiedTeams();
   const eligible=Object.keys(people).filter(n=>people[n].role!=='exec').length;
   const nv=Object.keys(S.votes||{}).length,ne=Object.keys(S.tie||{}).length;
-  const cur=S.screen==='reveal'?(S.reveal||0):0,sl=['เปิดอันดับ 3','เปิดอันดับ 2','เปิดอันดับ 1','เฉลยครบแล้ว'];
+  const cur=S.screen==='reveal'?(S.reveal||0):0,sl=['เปิดอันดับ 3','เปิดอันดับ 2 และ 1 พร้อมกัน','เฉลยครบแล้ว'];
   const label={closed:'ยังไม่เปิด',open:'กำลังโหวต',tiebreak:'รอบตัดสิน (ผู้บริหาร)',done:'ปิดโหวตแล้ว'}[ph];
   return`<div><button class="link" id="back">← กลับหน้าโหวต</button></div><h1>แผงควบคุม</h1><p class="sub">สถานะ: <b>${label}</b></p>
   <div class="panel"><div style="font-weight:600;margin-bottom:4px">🖥️ ควบคุมจอ TV</div>
   <div style="font-size:13px;opacity:.8;word-break:break-all">เปิดลิงก์นี้บนโน้ตบุ๊กที่ต่อจอ:<br><b>${location.href.split('#')[0]}#screen</b></div>
-  <div style="margin:8px 0 0">จอตอนนี้: <b>${cur?'เฉลยอันดับ ('+cur+'/3)':'QR Code'}</b></div>
+  <div style="margin:8px 0 0">จอตอนนี้: <b>${cur?'เฉลยอันดับ ('+cur+'/2)':'QR Code'}</b></div>
   <button class="go alt" id="sqr">📱 แสดง QR บนจอ</button>
-  <button class="go" id="srv" ${cur>=3?'disabled':''}>🎆 ${sl[cur]}</button></div>
+  <button class="go" id="srv" ${cur>=2?'disabled':''}>🎆 ${sl[cur]}</button></div>
   <div class="panel"><div class="row"><span>โหวตแล้ว</span><b>${nv} คน</b></div>
   ${T.map(t=>`<div class="row"><span>${t.icon} ${t.name}</span><b>${c[t.id]}${ph==='tiebreak'||ne?` (+${k[t.id]})`:''}</b></div>`).join('')}
   ${CONFIG.EXECS.length?`<div class="row"><span>ผู้บริหารโหวตตัดสิน</span><b>${ne} / ${CONFIG.EXECS.length}</b></div>`:''}
@@ -223,7 +226,8 @@ function screenView(){
   if(scr==='reveal'){
     const rk=ranking(),st=shown;
     return`<div class="center">${head}<div style="display:flex;flex-direction:column;align-items:center;gap:16px">`+[2,1,0].map((idx,i)=>{const t=rk[idx];
-      return i<st?`<div class="slot big ${i===st-1?'pop':''}"><span class="rk">${3-i}</span><span class="ic">${t.icon}</span>${t.name}</div>`:`<div class="slot big hide">อันดับที่ ${3-i} ?</div>`}).join('')+'</div></div>';
+      const on=i===0?st>=1:st>=2,fresh=i===0?st===1:st===2;
+      return on?`<div class="slot big ${fresh?'pop':''}"><span class="rk">${3-i}</span><span class="ic">${t.icon}</span>${t.name}</div>`:`<div class="slot big hide">อันดับที่ ${3-i} ?</div>`}).join('')+'</div></div>';
   }
   const msg={closed:'เตรียมตัวให้พร้อม ใกล้เปิดโหวตแล้ว',open:'เปิดโหวตแล้ว สแกนเลย!',tiebreak:'คะแนนเสมอ ผู้บริหารกำลังตัดสิน',done:'ปิดโหวตแล้ว ลุ้นผลกันเลย'}[ph];
   return`<div class="center">${head}<div class="panel"><div style="font-size:clamp(22px,3.5vw,38px);font-weight:600;margin-bottom:10px">${msg}</div><div id="qr"></div><div style="margin-top:8px">สแกนด้วยกล้องมือถือเพื่อโหวต</div></div></div>`;
@@ -235,7 +239,7 @@ function bindScreen(){
   if(firstScreen){firstScreen=false;if(tgt){shown=tgt;draw(true)}return}
   if(tgt<shown){shown=tgt;draw(true);return}
   if(tgt>shown&&!pend){pend=true;if(SND)drumroll(2.2);
-    setTimeout(()=>{shown+=1;pend=false;crash();draw(true);burst();if(shown===3){setTimeout(burst,500);setTimeout(burst,1000);setTimeout(burst,1700)}},SND?2250:700)}
+    setTimeout(()=>{shown+=1;pend=false;crash();draw(true);burst();if(shown===2){setTimeout(burst,500);setTimeout(burst,1000);setTimeout(burst,1700)}},SND?2250:700)}
 }
 
 /* ---- เฉลยอันดับ ---- */
