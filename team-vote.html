@@ -315,7 +315,7 @@ function finale(stage){
         b3=true;draw(true);burst(.6);
         playTeam(rk[2].id,TEAM_MS,()=>{   // เพลงอันดับ 3 แล้วต่อด้วยอันดับ 1
           shown=2;b3=false;pend=false;draw(true);
-          burst();setTimeout(burst,500);setTimeout(burst,1200);setTimeout(burst,1900);
+          burst();grandFinale();
           playTeam(rk[0].id,TEAM_MS);
         });
       }
@@ -401,14 +401,23 @@ draw(true);
       x.beginPath();x.arc(o.x,o.y,o.r,0,7);x.fill()});requestAnimationFrame(loop)})();
 })();
 /* ---- พลุ ---- */
-const fx=$('#fw').getContext('2d');let P=[];
+const fx=$('#fw').getContext('2d');let P=[],R=[];
 function fit2(){fx.canvas.width=innerWidth;fx.canvas.height=innerHeight}fit2();addEventListener('resize',fit2);
-function burst(scale=1){
-  const cx=innerWidth*(.2+Math.random()*.6),cy=innerHeight*(.15+Math.random()*.35),col=['#ffc824','#ff5d8f','#fff','#4cd964','#ff7a3d','#7a5cff'];
+function burst(scale=1,bx,by){
+  const cx=bx??innerWidth*(.2+Math.random()*.6),cy=by??innerHeight*(.15+Math.random()*.35),col=['#ffc824','#ff5d8f','#fff','#4cd964','#ff7a3d','#7a5cff'];
   for(let i=0;i<70*scale+20;i++){const a=Math.random()*6.283,s=1+Math.random()*5*scale+1;
     P.push({x:cx,y:cy,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:60+Math.random()*30,c:col[i%col.length]})}
 }
+/* จรวดพลุ: พุ่งจากขอบล่างขึ้นไประเบิดกลางฟ้า */
+function rocket(sc=1.2){R.push({x:innerWidth*(.1+Math.random()*.8),y:innerHeight+10,vx:(Math.random()-.5)*1.6,vy:-(12+Math.random()*4),ty:innerHeight*(.12+Math.random()*.33),sc})}
+function boom(){const c=ac();if(!c)return;const t=c.currentTime,n=c.sampleRate*.6|0,b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.5);
+  const src=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();src.buffer=b;f.type='lowpass';f.frequency.value=900;g.gain.value=.22;src.connect(f);f.connect(g);g.connect(c.destination);src.start(t)}
+function grandFinale(){for(let k=0;k<22;k++)setTimeout(()=>{rocket(1.2+Math.random()*.6);if(k%3===0)rocket(.9)},k*380)}   // พลุรัวต่อเนื่องประมาณ 8 วินาที
 (function run(){fx.clearRect(0,0,fx.canvas.width,fx.canvas.height);
+  R=R.filter(r=>{r.x+=r.vx;r.y+=r.vy;
+    P.push({x:r.x,y:r.y,vx:(Math.random()-.5)*.6,vy:Math.random()*.8,l:18,c:'#ffe9a0'});
+    if(r.y<=r.ty){burst(r.sc,r.x,r.y);boom();return false}return true});
   P=P.filter(p=>p.l>0);P.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.06;p.vx*=.985;p.l--;fx.globalAlpha=Math.min(1,p.l/30);fx.fillStyle=p.c;fx.beginPath();fx.arc(p.x,p.y,2.4,0,7);fx.fill()});
   fx.globalAlpha=1;requestAnimationFrame(run)})();
 </script>
