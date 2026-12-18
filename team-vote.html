@@ -41,6 +41,15 @@ button.go.ready{animation:pulse 1.4s infinite;background:#ffb800}
 .nb{display:block;width:100%;text-align:left;font:inherit;font-size:18px;padding:14px;border:0;border-bottom:1px dashed #cfeaff;background:#fff;color:var(--navy);border-radius:12px;cursor:pointer}
 .nb:active{background:#fff3c4}.nb.on{background:#ffe58a;font-weight:600}
 .shb{display:flex;gap:10px}.shb .go{margin-top:0}
+.adm{margin-top:-10px}
+.adm .panel{padding:10px 14px;margin-bottom:10px;border-width:4px}
+.adm .go{margin-top:0;padding:11px 6px;font-size:16px}
+.adm .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.adm .link{margin:0;padding:6px 0}
+.chip{background:#fff;border:2px dashed #cfeaff;border-radius:999px;padding:4px 12px;font-weight:600;font-size:14px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px;text-align:center}
+.tc span{font-size:22px}.tc b{display:block;font-size:22px;line-height:1.2}.tc small{font-size:12px;font-weight:400}
 .pickf{width:100%;display:flex;justify-content:space-between;align-items:center;font:inherit;padding:12px;border-radius:14px;border:2px solid #cfeaff;background:#fff;color:var(--navy);cursor:pointer}
 .pickf.has{border-color:var(--navy);font-weight:600;background:#fff8dc}
 select,input{width:100%;font:inherit;padding:12px;border-radius:14px;border:2px solid #cfeaff;color:var(--navy);background:#fff}
@@ -175,22 +184,18 @@ function adminView(){
   const ph=S.phase||'closed',c=counts(),k=tieCounts(),tied=tiedTeams();
   const eligible=Object.keys(people).filter(n=>people[n].role!=='exec').length;
   const nv=Object.keys(S.votes||{}).length,ne=Object.keys(S.tie||{}).length;
-  const cur=S.screen==='reveal'?(S.reveal||0):0,sl=['เปิดอันดับ 3','เปิดอันดับ 2 และ 1 พร้อมกัน','เฉลยครบแล้ว'];
+  const cur=S.screen==='reveal'?(S.reveal||0):0,sl=['🎆 เปิดอันดับ 3','🎆 เปิดอันดับ 2 + 1','✓ เฉลยครบแล้ว'];
   const label={closed:'ยังไม่เปิด',open:'กำลังโหวต',tiebreak:'รอบตัดสิน (ผู้บริหาร)',done:'ปิดโหวตแล้ว'}[ph];
-  return`<div><button class="link" id="back">← กลับหน้าโหวต</button></div><h1>แผงควบคุม</h1><p class="sub">สถานะ: <b>${label}</b></p>
-  <div class="panel"><div style="font-weight:600;margin-bottom:4px">🖥️ ควบคุมจอ TV</div>
-  <div style="font-size:13px;opacity:.8;word-break:break-all">เปิดลิงก์นี้บนโน้ตบุ๊กที่ต่อจอ:<br><b>${location.href.split('#')[0]}#screen</b></div>
-  <div style="margin:8px 0 0">จอตอนนี้: <b>${cur?'เฉลยอันดับ ('+cur+'/2)':'QR Code'}</b></div>
-  <button class="go alt" id="sqr">📱 แสดง QR บนจอ</button>
-  <button class="go" id="srv" ${cur>=2?'disabled':''}>🎆 ${sl[cur]}</button></div>
-  <div class="panel"><div class="row"><span>โหวตแล้ว</span><b>${nv} คน</b></div>
-  ${T.map(t=>`<div class="row"><span>${t.icon} ${t.name}</span><b>${c[t.id]}${ph==='tiebreak'||ne?` (+${k[t.id]})`:''}</b></div>`).join('')}
-  ${CONFIG.EXECS.length?`<div class="row"><span>ผู้บริหารโหวตตัดสิน</span><b>${ne} / ${CONFIG.EXECS.length}</b></div>`:''}
-  ${tied.length&&ph!=='open'?`<p>⚠️ เสมอ: ${tied.map(i=>tm(i).name).join(', ')}</p>`:''}</div>
-  <button class="go" data-ph="open">▶ เปิดโหวต</button>
-  <button class="go alt" data-ph="done">⏹ ปิดโหวต</button>
-  ${tied.length&&ph==='done'?'<button class="go alt" id="tb">⚖️ เปิดรอบตัดสิน (ผู้บริหาร)</button>':''}
-  <button class="go alt" id="rs">รีเซ็ตคะแนนทั้งหมด</button>`;
+  return`<div class="adm"><div class="top"><button class="link" id="back">← กลับหน้าโหวต</button><span class="chip">${label}</span></div>
+  <div class="panel"><div class="row" style="border:0;padding:0"><span>โหวตแล้ว</span><b>${nv} คน</b></div>
+  <div class="g3">${T.map(t=>`<div class="tc"><span>${t.icon}</span><b>${c[t.id]}${ph==='tiebreak'||ne?`<small> +${k[t.id]}</small>`:''}</b><small>${t.name}</small></div>`).join('')}</div>
+  ${CONFIG.EXECS.length?`<div class="row" style="border:0;padding:6px 0 0;font-size:14px"><span>ผู้บริหารตัดสิน</span><b>${ne} / ${CONFIG.EXECS.length}</b></div>`:''}
+  ${tied.length&&ph!=='open'?`<div style="margin-top:6px;font-size:14px">⚠️ เสมอ: ${tied.map(i=>tm(i).name).join(', ')}</div>`:''}</div>
+  <div class="panel"><div>🖥️ จอ TV: <b>${cur?'เฉลยอันดับ ('+cur+'/2)':'QR Code'}</b></div>
+  <div class="g2"><button class="go alt" id="sqr">📱 แสดง QR</button><button class="go" id="srv" ${cur>=2?'disabled':''}>${sl[cur]}</button></div></div>
+  <div class="g2" style="margin:0 0 10px"><button class="go" data-ph="open">▶ เปิดโหวต</button><button class="go alt" data-ph="done">⏹ ปิดโหวต</button></div>
+  ${tied.length&&ph==='done'?'<button class="go alt" id="tb" style="margin-bottom:10px">⚖️ เปิดรอบตัดสิน (ผู้บริหาร)</button>':''}
+  <button class="go alt" id="rs" style="padding:8px;font-size:14px">รีเซ็ตคะแนนทั้งหมด</button></div>`;
 }
 function bindAdmin(){
   const b2=$('#bk2');if(b2)b2.onclick=()=>{qrPage=false;draw(true)};
@@ -310,6 +315,7 @@ function draw(force){
 }
 async function poll(){try{S=await api.get();draw()}catch(e){}}
 window.addEventListener('hashchange',()=>draw(true));
+draw(true);
 (async function loop(){await poll();setTimeout(loop,location.hash==='#screen'?1500:3000)})();
 
 /* ---- หิมะ ---- */
