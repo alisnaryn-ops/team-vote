@@ -33,6 +33,16 @@ button.go.ready{animation:pulse 1.4s infinite;background:#ffb800}
 @keyframes pulse{50%{transform:scale(1.03)}}
 .team[disabled]{opacity:.4;cursor:not-allowed}
 .team small{display:block;font-weight:400;font-size:12px}
+#sheet{position:fixed;inset:0;z-index:90;background:rgba(22,37,74,.55);display:flex;align-items:flex-end;justify-content:center}
+.sh{background:#fff;width:100%;max-width:520px;border-radius:26px 26px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));max-height:85vh;display:flex;flex-direction:column;animation:up .25s}
+@keyframes up{from{transform:translateY(100%)}}
+.shh{font-weight:600;font-size:20px;text-align:center;margin-bottom:10px}
+.shl{overflow-y:auto;margin:10px 0;flex:1}
+.nb{display:block;width:100%;text-align:left;font:inherit;font-size:18px;padding:14px;border:0;border-bottom:1px dashed #cfeaff;background:#fff;color:var(--navy);border-radius:12px;cursor:pointer}
+.nb:active{background:#fff3c4}.nb.on{background:#ffe58a;font-weight:600}
+.shb{display:flex;gap:10px}.shb .go{margin-top:0}
+.pickf{width:100%;display:flex;justify-content:space-between;align-items:center;font:inherit;padding:12px;border-radius:14px;border:2px solid #cfeaff;background:#fff;color:var(--navy);cursor:pointer}
+.pickf.has{border-color:var(--navy);font-weight:600;background:#fff8dc}
 select,input{width:100%;font:inherit;padding:12px;border-radius:14px;border:2px solid #cfeaff;color:var(--navy);background:#fff}
 button.go{width:100%;margin-top:12px;font:inherit;font-weight:600;font-size:18px;padding:14px;border:0;border-radius:16px;background:var(--yellow);color:var(--ink);cursor:pointer;box-shadow:0 4px 0 #d9a400}
 button.go:disabled{opacity:.5;cursor:default}
@@ -62,9 +72,9 @@ const CONFIG={
   DB_URL:"https://team-db5a1-default-rtdb.asia-southeast1.firebasedatabase.app",            // ใส่ URL Firebase Realtime Database เช่น https://xxxx-default-rtdb.asia-southeast1.firebasedatabase.app (ว่าง = โหมดทดลองในเครื่อง)
   ADMIN_PIN:"1225",     // รหัสเข้าหน้าแอดมิน (เปลี่ยนก่อนใช้งานจริง)
   TEAMS:[
-    {id:"baseball",name:"เบสบอล",icon:"⚾",members:["ชมพู่","นัสตี้","ริน","เตย","เบนซ์","แจง","ฮอท","ตั้ม","สอาด","ไบร์ท"]},
-    {id:"aerobic",name:"แอโรบิก",icon:"🤸",members:["ปาล์ม","มุก","ปี่","แบมบู้","พลอย","บอล","ปลาวาฬ","แมน","อิฐ","ตุ๋ย"]},
-    {id:"cheer",name:"เชียร์ลีดเดอร์",icon:"📣",members:["นิ้ง","มัท","แอนนี่","ดรีม","ลัคกี้","ธิดา","พล","ตาล","ต้น","เอ้"]}
+    {id:"baseball",name:"เบสบอล",icon:"⚾",sound:"sound-baseball.mp3",members:["ชมพู่","นัสตี้","ริน","เตย","เบนซ์","แจง","ฮอท","ตั้ม","สอาด","ไบร์ท"]},
+    {id:"aerobic",name:"แอโรบิก",icon:"🤸",sound:"sound-aerobic.mp3",members:["ปาล์ม","มุก","ปี่","แบมบู้","พลอย","บอล","ปลาวาฬ","แมน","อิฐ","ตุ๋ย"]},
+    {id:"cheer",name:"เชียร์ลีดเดอร์",icon:"📣",sound:"sound-cheer.mp3",members:["นิ้ง","มัท","แอนนี่","ดรีม","ลัคกี้","ธิดา","พล","ตาล","ต้น","เอ้"]}
   ],
   STAFF:[],             // รายชื่อ staff เช่น ["สมชาย","สมหญิง"]
   EXECS:[]              // รายชื่อผู้บริหาร เช่น ["คุณA","คุณB"]
@@ -110,10 +120,9 @@ function voterView(){
   let h='<h1>🎄 โหวตทีมยอดเยี่ยม 🎆</h1>';
   if(location.hash==='#show')h=`<div><button class="link" id="bk3">← กลับแผงควบคุม</button></div>`+h+`<div class="panel"><div class="center" style="font-weight:600;font-size:20px;margin-bottom:6px">สแกนเพื่อโหวต</div><div id="qr"></div></div>`;
   if(!p){
-    const all=Object.keys(people).sort((x,y)=>x.localeCompare(y,'th'));
-    h+=`<p class="sub">เลือกชื่อของคุณก่อนเริ่มโหวต</p><div class="panel"><select id="who"><option value="">— เลือกชื่อ —</option><option value="__staff">Staff/Guest</option>
-    ${all.map(n=>`<option>${n}</option>`).join('')}</select>
-    <button class="go" id="next" disabled>เลือกชื่อก่อน</button></div>`;
+    const pl=pickName==='__staff'?'Staff/Guest':pickName;
+    h+=`<p class="sub">เลือกชื่อของคุณก่อนเริ่มโหวต</p><div class="panel"><button type="button" class="pickf ${pickName?'has':''}" id="pick"><span>${pickName?pl:'— แตะเพื่อเลือกชื่อ —'}</span><span>▾</span></button>
+    <button class="go ${pickName?'ready':''}" id="next" ${pickName?'':'disabled'}>${pickName?'ถัดไป: '+pl+' ✓':'เลือกชื่อก่อน'}</button></div>`;
     return h;
   }
   const voted=S.votes&&S.votes[me],tvoted=S.tie&&S.tie[me];
@@ -132,11 +141,25 @@ function voterView(){
   if(!voted&&!tvoted)h+='<div class="center"><button class="link" id="other">ไม่ใช่ฉัน เลือกใหม่</button></div>';
   return h;
 }
+let pickName='';
+function openSheet(){
+  const names=['__staff',...Object.keys(people).sort((x,y)=>x.localeCompare(y,'th'))];let tmp=pickName;
+  const el=document.createElement('div');el.id='sheet';
+  el.innerHTML=`<div class="sh"><div class="shh">เลือกชื่อของคุณ</div><input id="q" placeholder="🔍 ค้นหาชื่อ" autocomplete="off"><div class="shl" id="shl"></div><div class="shb"><button class="go alt" id="shx">ยกเลิก</button><button class="go" id="sho" disabled>ตกลง</button></div></div>`;
+  document.body.appendChild(el);
+  const paint=()=>{const q=$('#q').value.trim();
+    $('#shl').innerHTML=names.filter(n=>!q||(n==='__staff'?'staff guest':n).toLowerCase().includes(q.toLowerCase())).map(n=>`<button type="button" class="nb ${n===tmp?'on':''}" data-n="${n}">${n==='__staff'?'Staff/Guest':n}${n===tmp?' ✓':''}</button>`).join('')||'<p class="center">ไม่พบชื่อ</p>';
+    document.querySelectorAll('.nb').forEach(b=>b.onclick=()=>{tmp=b.dataset.n;if(navigator.vibrate)navigator.vibrate(20);$('#sho').disabled=false;paint()})};
+  $('#q').oninput=paint;paint();
+  if(tmp)$('#sho').disabled=false;
+  $('#shx').onclick=()=>el.remove();
+  el.onclick=e=>{if(e.target===el)el.remove()};
+  $('#sho').onclick=()=>{if(!tmp)return;pickName=tmp;el.remove();draw(true)};
+}
 function bindVoter(){
   const q=$('#qr');if(q&&window.QRCode){q.innerHTML='';const z=Math.min(340,innerWidth-90);new QRCode(q,{text:location.href.split('#')[0],width:z,height:z})}
   const b3=$('#bk3');if(b3)b3.onclick=()=>{location.hash='#admin'};
-  const w=$('#who');if(w){w.onchange=()=>{const n=$('#next');n.disabled=!w.value;n.classList.toggle('ready',!!w.value);n.textContent=w.value?'ถัดไป: '+(w.value==='__staff'?'Staff/Guest':w.value)+' ✓':'เลือกชื่อก่อน'}}
-  if(w)$('#next').onclick=()=>{if(w.value){me=w.value==='__staff'?'staff:'+Math.random().toString(36).slice(2,9):w.value;localStorage.setItem('tv_me',me);sel='';if(location.hash==='#show')location.hash='';draw(true)}};
+  const pk=$('#pick');if(pk){pk.onclick=openSheet;$('#next').onclick=()=>{if(!pickName)return;me=pickName==='__staff'?'staff:'+Math.random().toString(36).slice(2,9):pickName;localStorage.setItem('tv_me',me);pickName='';sel='';if(location.hash==='#show')location.hash='';draw(true)}}
   document.querySelectorAll('.team').forEach(b=>b.onclick=()=>{sel=b.dataset.t;if(navigator.vibrate)navigator.vibrate(25);draw(true)});
   const ok=$('#ok');if(ok)ok.onclick=async()=>{
     ok.disabled=true;ok.classList.remove('ready');ok.textContent='กำลังส่งโหวต...';if(navigator.vibrate)navigator.vibrate(60);const key=S.phase==='tiebreak'?'tie':'votes';
@@ -212,6 +235,18 @@ function note(f,t,d){const o=AC.createOscillator(),o2=AC.createOscillator(),g=AC
   o.frequency.value=f;o2.frequency.value=f*2.01;g2.gain.value=.3;
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+d+.5);
   o.connect(g);o2.connect(g2);g2.connect(g);g.connect(musicGain);o.start(t);o2.start(t);o.stop(t+d+.6);o2.stop(t+d+.6)}
+let TA={},curTA=null;
+let rollFile=false;
+function rollStart(step){const d=TA.drum;if(step===2&&d&&d.readyState>=3){rollFile=true;d.currentTime=0;d.volume=1;d.play().catch(()=>{});duck(8);return 5000}rollFile=false;drumroll(2.2);return 2250}
+function prepSounds(){if(!TA.drum){const d=new Audio('sound-drumroll.mp3');d.preload='auto';TA.drum=d}
+  T.forEach(t=>{if(t.sound&&!TA[t.id]){const a=new Audio(t.sound);a.preload='auto';TA[t.id]=a}})}
+function fadeOut(a){let v=a.volume;const iv=setInterval(()=>{v-=.1;if(v<=0){clearInterval(iv);a.pause();a.volume=1}else a.volume=v},120)}
+function stopTeam(){if(curTA){const a=curTA;curTA=null;clearTimeout(a._t);fadeOut(a)}}
+function playTeam(id){
+  if(!SND)return;stopTeam();const a=TA[id];if(!a)return;
+  a.volume=1;a.currentTime=0;curTA=a;a.play().catch(()=>{});duck(22);
+  a._t=setTimeout(()=>{if(curTA===a)stopTeam()},20000);
+}
 function startMusic(){
   if(musicTimer)return;musicGain=AC.createGain();musicGain.gain.value=.07;musicGain.connect(master);
   (function loop(){const t0=AC.currentTime+.1;let t=t0;MEL.forEach(([f,b])=>{note(f,t,b*.36);t+=b*.4});musicTimer=setTimeout(loop,(t-t0+1.5)*1000)})();
@@ -234,12 +269,12 @@ function screenView(){
 }
 function bindScreen(){
   const q=$('#qr');if(q&&window.QRCode){q.innerHTML='';const z=Math.floor(Math.min(innerHeight*.5,innerWidth*.8,420));new QRCode(q,{text:location.href.split('#')[0],width:z,height:z})}
-  const sb=$('#snd');if(sb)sb.onclick=()=>{if(!SND){ac();SND=true;startMusic();nz(AC.currentTime,.3,2500,.1,'bandpass')}else{SND=false;stopMusic()}draw(true)};
+  const sb=$('#snd');if(sb)sb.onclick=()=>{if(!SND){ac();SND=true;prepSounds();startMusic();nz(AC.currentTime,.3,2500,.1,'bandpass')}else{SND=false;stopTeam();stopMusic()}draw(true)};
   const tgt=S.screen==='reveal'?(S.reveal||0):0;
   if(firstScreen){firstScreen=false;if(tgt){shown=tgt;draw(true)}return}
-  if(tgt<shown){shown=tgt;draw(true);return}
-  if(tgt>shown&&!pend){pend=true;if(SND)drumroll(2.2);
-    setTimeout(()=>{shown+=1;pend=false;crash();draw(true);burst();if(shown===2){setTimeout(burst,500);setTimeout(burst,1000);setTimeout(burst,1700)}},SND?2250:700)}
+  if(tgt<shown){shown=tgt;stopTeam();draw(true);return}
+  if(tgt>shown&&!pend){pend=true;const wait=SND?rollStart(shown+1):700;
+    setTimeout(()=>{shown+=1;pend=false;if(!rollFile)crash();const rk=ranking();playTeam(rk[shown===1?2:0].id);draw(true);burst();if(shown===2){setTimeout(burst,500);setTimeout(burst,1000);setTimeout(burst,1700)}},wait)}
 }
 
 /* ---- เฉลยอันดับ ---- */
@@ -263,7 +298,7 @@ function reveal(){
 /* ---- วาดหน้า ---- */
 function draw(force){
   const isAdmin=location.hash==='#admin',isScreen=location.hash==='#screen';
-  const s=JSON.stringify([location.hash,admin,qrPage,shown,S.screen,S.reveal,isScreen&&S.screen==='reveal'?[S.votes,S.tie]:0,S.phase,S.votes&&S.votes[me],S.tie&&S.tie[me],S.tieTeams,me,sel,isAdmin&&!qrPage?[S.votes,S.tie]:0]);
+  const s=JSON.stringify([location.hash,pickName,admin,qrPage,shown,S.screen,S.reveal,isScreen&&S.screen==='reveal'?[S.votes,S.tie]:0,S.phase,S.votes&&S.votes[me],S.tie&&S.tie[me],S.tieTeams,me,sel,isAdmin&&!qrPage?[S.votes,S.tie]:0]);
   if(!force&&s===sig)return;sig=s;
   if(document.getElementById('reveal'))return;
   $('#app').style.maxWidth=isScreen?'1100px':'';
