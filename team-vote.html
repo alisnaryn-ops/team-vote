@@ -224,8 +224,9 @@ function nz(t,vol,freq,dur,type){const s=AC.createBufferSource();s.buffer=NB;con
   const g=AC.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f);f.connect(g);g.connect(master);s.start(t);s.stop(t+dur+.05)}
 function thump(t,vol,f0,f1,dur,type){const o=AC.createOscillator();o.type=type||'sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);
   const g=AC.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.05)}
+function duck(){}
 function drumroll(dur){
-  if(!SND||!AC)return;const t0=AC.currentTime+.05;let t=t0;
+  if(!SND||!AC)return;const t0=AC.currentTime+.05;let t=t0;duck(dur+1.2);
   while(t<t0+dur){const p=(t-t0)/dur;const v=.1+.5*p;nz(t,v,1800,.07,'bandpass');thump(t,v*.6,220,110,.07,'triangle');t+=.08-.045*p}
 }
 function crash(){if(!SND||!AC)return;const t=AC.currentTime+.02;nz(t,.55,6000,1.4,'highpass');thump(t,.8,130,40,.35);nz(t,.4,1800,.15,'bandpass')}
@@ -233,7 +234,7 @@ function chime(){const t=AC.currentTime;[[784,0],[1046.5,.18],[1318.5,.36]].forE
 function sst(){const e=$('#sst');if(!e)return;
   if(!SND){e.textContent='เสียงปิดอยู่';return}
   const arr=Object.values(TA),ok=arr.filter(a=>a.readyState>=3&&!a._err).length,bad=arr.filter(a=>a._err).map(a=>decodeURIComponent(a.src.split('/').pop()));
-  e.textContent='ไฟล์เสียง '+ok+'/'+arr.length+(bad.length?' ⚠️ ขาด: '+bad.join(', '):'');
+  e.textContent='ไฟล์เสียง '+ok+'/'+arr.length+(bad.length?' ⚠️ ขาด: '+bad.join(', '):'')+(curTA?' ♪ '+tm(curId).name:'');
 }
 setInterval(sst,1000);
 function fwSound(){
@@ -241,23 +242,18 @@ function fwSound(){
   nz(t,.45,900,.35,'bandpass');thump(t,.5,160,45,.3);
   for(let i=0;i<9;i++)nz(t+.1+Math.random()*.8,.1+Math.random()*.15,3000+Math.random()*3500,.05,'highpass');
 }
-function playRank(n){const a=TA['rank'+n];if(!SND||!a)return false;a.currentTime=0;a.volume=1;a.play().catch(()=>{});return true}
-function playRanks(step){if(step===1){playRank(3);return}
-  const a2=TA.rank2,a1=TA.rank1;if(!a2||a2._err){playRank(1);return}
-  a2.onended=()=>{a2.onended=null;playRank(1)};playRank(2)}
-let TA={},curTA=null;
+let TA={},curTA=null,curId='';
 let rollFile=false;
-function rollStart(step){const d=TA.drum;if(step===2&&d&&d.readyState>=3){rollFile=true;d.currentTime=0;d.volume=1;d.play().catch(()=>{});return 5000}rollFile=false;drumroll(2.2);return 2250}
+function rollStart(step){const d=TA.drum;if(step===2&&d&&d.readyState>=3){rollFile=true;d.currentTime=0;d.volume=1;d.play().catch(()=>{});duck(8);return 5000}rollFile=false;drumroll(2.2);return 2250}
 function prepSounds(){if(!TA.crowd3){const q=new Audio('sound-crowd3.mp3');q.preload='auto';TA.crowd3=q}
   if(!TA.applause){const p=new Audio('sound-applause.mp3');p.preload='auto';TA.applause=p}
   if(!TA.drum){const d=new Audio('sound-drumroll.mp3');d.preload='auto';TA.drum=d}
-  [3,2,1].forEach(n=>{const k='rank'+n;if(!TA[k]){const r=new Audio('sound-rank'+n+'.mp3');r.preload='auto';TA[k]=r}});
   T.forEach(t=>{if(t.sound&&!TA[t.id]){const a=new Audio(t.sound);a.preload='auto';TA[t.id]=a}})}
 function fadeOut(a){let v=a.volume;const iv=setInterval(()=>{v-=.1;if(v<=0){clearInterval(iv);a.pause();a.volume=1}else a.volume=v},120)}
 function stopTeam(){if(curTA){const a=curTA;curTA=null;clearTimeout(a._t);fadeOut(a)}}
 function playTeam(id,v=1){
   if(!SND)return;stopTeam();const a=TA[id];if(!a)return;
-  a.volume=v;a.currentTime=0;curTA=a;a.play().catch(()=>{});
+  a.volume=v;a.currentTime=0;curTA=a;curId=id;a.play().catch(()=>{});duck(22);
   a._t=setTimeout(()=>{if(curTA===a)stopTeam()},20000);
 }
 
@@ -283,7 +279,7 @@ function bindScreen(){
   if(firstScreen){firstScreen=false;if(tgt){shown=tgt;draw(true)}return}
   if(tgt<shown){shown=tgt;stopTeam();draw(true);return}
   if(tgt>shown&&!pend){pend=true;const wait=SND?rollStart(shown+1):700;
-    setTimeout(()=>{shown+=1;pend=false;if(!rollFile)crash();playRanks(shown);const rk=ranking();playTeam(rk[shown===1?2:0].id,shown===2?.55:1);if(shown===1&&SND){const q=TA.crowd3;if(q){q.currentTime=0;q.volume=1;q.play().catch(()=>{})}}
+    setTimeout(()=>{shown+=1;pend=false;if(!rollFile)crash();const rk=ranking();playTeam(rk[shown===1?2:0].id,shown===2?.55:1);if(shown===1&&SND){const q=TA.crowd3;if(q){q.currentTime=0;q.volume=1;q.play().catch(()=>{})}}
     if(shown===2&&SND){const ap=TA.applause;if(ap){ap.currentTime=0;ap.volume=1;ap.play().catch(()=>{})}}draw(true);burst();if(shown===2){setTimeout(burst,500);setTimeout(burst,1000);setTimeout(burst,1700)}},wait)}
 }
 
