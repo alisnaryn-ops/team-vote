@@ -238,13 +238,15 @@ function note(f,t,d){const o=AC.createOscillator(),o2=AC.createOscillator(),g=AC
 let TA={},curTA=null;
 let rollFile=false;
 function rollStart(step){const d=TA.drum;if(step===2&&d&&d.readyState>=3){rollFile=true;d.currentTime=0;d.volume=1;d.play().catch(()=>{});duck(8);return 5000}rollFile=false;drumroll(2.2);return 2250}
-function prepSounds(){if(!TA.drum){const d=new Audio('sound-drumroll.mp3');d.preload='auto';TA.drum=d}
+function prepSounds(){if(!TA.crowd3){const q=new Audio('sound-crowd3.mp3');q.preload='auto';TA.crowd3=q}
+  if(!TA.applause){const p=new Audio('sound-applause.mp3');p.preload='auto';TA.applause=p}
+  if(!TA.drum){const d=new Audio('sound-drumroll.mp3');d.preload='auto';TA.drum=d}
   T.forEach(t=>{if(t.sound&&!TA[t.id]){const a=new Audio(t.sound);a.preload='auto';TA[t.id]=a}})}
 function fadeOut(a){let v=a.volume;const iv=setInterval(()=>{v-=.1;if(v<=0){clearInterval(iv);a.pause();a.volume=1}else a.volume=v},120)}
 function stopTeam(){if(curTA){const a=curTA;curTA=null;clearTimeout(a._t);fadeOut(a)}}
-function playTeam(id){
+function playTeam(id,v=1){
   if(!SND)return;stopTeam();const a=TA[id];if(!a)return;
-  a.volume=1;a.currentTime=0;curTA=a;a.play().catch(()=>{});duck(22);
+  a.volume=v;a.currentTime=0;curTA=a;a.play().catch(()=>{});duck(22);
   a._t=setTimeout(()=>{if(curTA===a)stopTeam()},20000);
 }
 function startMusic(){
@@ -269,12 +271,13 @@ function screenView(){
 }
 function bindScreen(){
   const q=$('#qr');if(q&&window.QRCode){q.innerHTML='';const z=Math.floor(Math.min(innerHeight*.5,innerWidth*.8,420));new QRCode(q,{text:location.href.split('#')[0],width:z,height:z})}
-  const sb=$('#snd');if(sb)sb.onclick=()=>{if(!SND){ac();SND=true;prepSounds();startMusic();nz(AC.currentTime,.3,2500,.1,'bandpass')}else{SND=false;stopTeam();stopMusic()}draw(true)};
+  const sb=$('#snd');if(sb)sb.onclick=()=>{if(!SND){ac();SND=true;prepSounds();nz(AC.currentTime,.3,2500,.1,'bandpass')}else{SND=false;stopTeam();stopMusic()}draw(true)};
   const tgt=S.screen==='reveal'?(S.reveal||0):0;
   if(firstScreen){firstScreen=false;if(tgt){shown=tgt;draw(true)}return}
-  if(tgt<shown){shown=tgt;stopTeam();draw(true);return}
+  if(tgt<shown){shown=tgt;stopTeam();stopMusic();draw(true);return}
   if(tgt>shown&&!pend){pend=true;const wait=SND?rollStart(shown+1):700;
-    setTimeout(()=>{shown+=1;pend=false;if(!rollFile)crash();const rk=ranking();playTeam(rk[shown===1?2:0].id);draw(true);burst();if(shown===2){setTimeout(burst,500);setTimeout(burst,1000);setTimeout(burst,1700)}},wait)}
+    setTimeout(()=>{shown+=1;pend=false;if(!rollFile)crash();const rk=ranking();playTeam(rk[shown===1?2:0].id,shown===2?.55:1);if(shown===1&&SND){const q=TA.crowd3;if(q){q.currentTime=0;q.volume=1;q.play().catch(()=>{})}}
+    if(shown===2&&SND){const ap=TA.applause;if(ap){ap.currentTime=0;ap.volume=1;ap.play().catch(()=>{})}startMusic();duck(21)}draw(true);burst();if(shown===2){setTimeout(burst,500);setTimeout(burst,1000);setTimeout(burst,1700)}},wait)}
 }
 
 /* ---- เฉลยอันดับ ---- */
