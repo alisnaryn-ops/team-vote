@@ -220,7 +220,8 @@ let TA={},curTA=null;
 function allAud(){return[DR,...Object.values(TA)].filter(Boolean)}
 function sst(){const e=$('#sst');if(!e)return;if(!SND){e.textContent='เสียงปิดอยู่';return}
   const arr=allAud(),ok=arr.filter(a=>a.readyState>=2&&!a._err).length,bad=arr.filter(a=>a._err).map(a=>decodeURIComponent(a.src.split('/').pop()));
-  e.textContent='ไฟล์เสียง '+ok+'/'+arr.length+(bad.length?' ⚠️ ขาด: '+bad.join(', '):'')}
+  if(DR&&DR._blocked){e.textContent='⚠️ เบราว์เซอร์บล็อกเสียง แตะปุ่มอีกครั้ง';return}
+  e.textContent='ไฟล์เสียง '+ok+'/'+arr.length+(bad.length?' ⚠️ ขาด: '+bad.join(', '):'')+(curTA?' ♪ กำลังเล่นเพลงทีม':'')}
 setInterval(sst,1000);
 function mkAud(src){const a=new Audio(src);a.preload='auto';a.addEventListener('error',()=>{a._err=1});return a}
 function fadeOut(a){let v=a.volume;const iv=setInterval(()=>{v-=.1;if(v<=0){clearInterval(iv);a.pause();a.volume=1}else a.volume=v},120)}
@@ -239,7 +240,9 @@ function toggleSound(){
   if(SND){
     if(!DR)DR=mkAud('sound-drumroll.mp3');
     Object.keys(TS).forEach(id=>{if(!TA[id])TA[id]=mkAud(TS[id])});
-    allAud().forEach(a=>{a.volume=1;a.play().then(()=>{a.pause();a.currentTime=0}).catch(()=>{})});
+    allAud().forEach(a=>{a.volume=1;
+      if(a===DR){a.play().catch(()=>{a._blocked=1});setTimeout(()=>{a.pause();a.currentTime=0},1500)}   // ทดสอบเสียง: กลองรัวสั้นๆ
+      else{a.muted=true;a.play().then(()=>{a.pause();a.currentTime=0;a.muted=false}).catch(()=>{a.muted=false})}});
   }else{seq++;allAud().forEach(a=>a.pause());curTA=null}
   draw(true);
 }
