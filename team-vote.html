@@ -255,7 +255,7 @@ function sst(){const e=$('#sst');if(!e)return;if(!SND){e.textContent='เสี�
   e.textContent='ไฟล์เสียง '+ok+'/'+arr.length+(bad.length?' ⚠️ ขาด: '+bad.join(', '):'')+(curTA?' ♪ กำลังเล่นเพลงทีม':'')}
 setInterval(sst,1000);
 function mkAud(src){const a=new Audio(src);a.preload='auto';a.addEventListener('error',()=>{a._err=1});return a}
-function fadeOut(a){let v=a.volume;const iv=setInterval(()=>{v-=.1;if(v<=0){clearInterval(iv);a.pause();a.volume=1}else a.volume=v},120)}
+function fadeOut(a,cb,ms=1200){let v=a.volume;const st=v/(ms/120);const iv=setInterval(()=>{v-=st;if(v<=.01){clearInterval(iv);a.pause();a.volume=1;if(cb)cb()}else a.volume=v},120)}
 let seq=0;const R2_MS=8000;   // เวลาเล่นเพลงอันดับ 2 ก่อนต่อเพลงอันดับ 1 (มิลลิวินาที)
 function stopTeam(){if(curTA){const a=curTA;curTA=null;clearTimeout(a._t);a.onended=null;fadeOut(a)}}
 function stopAll(){seq++;riserStop();bedStop();stopTeam()}
@@ -264,7 +264,7 @@ function playTeam(id,ms=20000,next){
   if(!SND||!TA[id]){if(next)setTimeout(go,ms);return}
   stopTeam();const a=TA[id];a.volume=1;a.currentTime=0;curTA=a;a.play().catch(()=>{});
   a.onended=()=>{if(curTA===a){clearTimeout(a._t);curTA=null;a.onended=null;go()}};
-  a._t=setTimeout(()=>{if(curTA===a){stopTeam();setTimeout(go,500)}},ms);
+  a._t=setTimeout(()=>{if(curTA===a){curTA=null;a.onended=null;fadeOut(a,()=>setTimeout(go,600),2500)}},ms);   // จางเสียงให้จบก่อน แล้วค่อยไปขั้นต่อไป
 }
 /* ---- เสียงสังเคราะห์สำหรับลุ้น (ไม่ต้องใช้ไฟล์): ติ๊กตามจังหวะกรอบ + เสียงไต่ระดับ + เสียงกระแทกตอนหยุด ---- */
 let AC=null,riser=null;
